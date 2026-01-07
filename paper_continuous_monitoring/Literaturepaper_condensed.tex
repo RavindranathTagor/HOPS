@@ -1,0 +1,355 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% Packages
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{siunitx}
+\usepackage{algorithm}
+\usepackage{placeins}
+
+% Hyperref setup for IEEE format
+\hypersetup{
+    colorlinks=false,
+    pdfborder={0 0 0},
+    pdftitle={Orbital Lifetime Prediction using Hybrid Physics Machine Learning Approaches},
+    pdfauthor={Nandini Prasad K S, Ravindranath Tagore, Pushpa Shankar Shetty},
+    bookmarks=true,
+}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+    
+\begin{document}
+
+\title{Orbital Lifetime Prediction using Machine Learning Approaches}
+
+\author{
+\IEEEauthorblockN{Nandini Prasad K S\textsuperscript{1}, Suma V\textsuperscript{2}, Shaila S G\textsuperscript{3},\\Samatha R. Swamy\textsuperscript{4}, Ravindranath Tagore\textsuperscript{5}, Pushpa Shankar Shetty\textsuperscript{6}}
+\IEEEauthorblockA{\textsuperscript{1}Professor, Dept. of ISE, Dayananda Sagar Academy of Technology and Management\\
+\textsuperscript{2}Professor, Dept. of Computer Science and Design, Dayananda Sagar College of Engineering, Bangalore\\
+\textsuperscript{3}Professor, Dept. of CSE (Data Science), Dayananda Sagar University, Bangalore\\
+\textsuperscript{4}Assistant Professor, Dept. of ISE, R V Institute of Technology and Management, Bangalore\\
+\textsuperscript{5,6}Dept. of ISE, Dayananda Sagar Academy of Technology and Management, Bangalore, INDIA\\
+dean-fa@dsatm.edu.in, hod-csd@dayanandasagar.edu, shaila-csd@dsu.edu.in,\\r.samatha@gmail.com, rtravindra10@gmail.com, pushpashetty309@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Proper prediction of orbital lifetime has also become a key requirement in managing space traffic as it is believed that the Low Earth Orbit is more than ever before and there are more than ten thousand satellites that are operational today with estimates reaching beyond half a million by the year 2030. A 50-year literature review looks at the orbital decay modeling methods: physics-based atmospheric models, machine learning models, hybrid modeling, and quantifying uncertainty models. Systematic analysis Empirical models of NRLMSISE-00, JB2008, and DTM-2013 are found to have systematic density biases (15-25\% under disturbed geomagnetic conditions) and add up to large lifetime prediction errors. Recent machine learning designs, such as Transformer architectures, Random Forests and Neural ODEs, are able to make progress in satellites in training distributions but inherently fail when applied to unseen objects in different kinds of physical features. The analysis refers to four fundamental gaps that ensure that the operation remains at the deployment level: the absence of cross-object generalization, the cold-start prediction issue on new found debris, concept drift across solar cycles, and poorly developed uncertainty quantification methods. To overcome these drawbacks, a hybrid model is suggested based on the integration of JB2008 physics baseline and Random Forest residual learning and Split Conformal Prediction to measure distribution-free uncertainty. The system is confirmed by a case study of the Tiangong-1 space station, which shows that the system can continuously monitor and has a higher accuracy in prediction as compared to physics-only baselines. One way in which the study aligns with UN Sustainable Development Goal 9 (Industry, Innovation and Infrastructure) is the advancement of sustainable management of space infrastructure that is vital in climate monitoring satellites, and SDG 13 (Climate Action) through the provision of effective orbital surveillance.
+
+\end{abstract}
+
+\begin{IEEEkeywords}
+Orbital lifetime prediction, Low Earth Orbit (LEO), Hybrid physics-machine learning, Conformal prediction
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+The overcrowding in Low Earth Orbit (LEO) has become far more catastrophic, as mega-constellations have already launched hundreds of thousands of satellites into orbit on SpaceX Starlink, OneWeb, and Amazon Kuiper \cite{dyreby2025analyzing, lawrence2022space} and are expected to reach 50,000 or more by 2030. The February 2022 geomagnetic storm that caused premature reentry of 38 Starlink satellites \cite{baruah2024starlink} and the impending risk of Kessler Syndrome \cite{kessler1978collision} highlight the critical need to have the orbital lifetime prediction done properly, as the avoidance of cascading collisions and sustainable operations in space.
+
+Existing physics-based atmospheric models (NRLMSISE-00, JB2008, DTM-2013) have systemic density errors of 15-25 percent which are inherited in large lifetime prediction errors \cite{bowman2008jb2008, picone2002nrlmsise, emmert2015thermosphere}. These biases are created by empirical fitting of sparse observational data as opposed to first-principles atmospheric physics. Machine learning models such as Transformer-based models \cite{caldas2024precise}, Random Forests \cite{murphy2024understanding}, and Neural ODEs \cite{izzo2024thermonet} have a big improvement in accuracy when presented with well-characterized satellites, but fail when unseen objects with different ballistic coefficients or orbital regimes are presented.
+
+The five decades of data on orbital lifetime prediction methods are summarized in the following parts, the key gaps in the studies are defined and a hybrid prediction system is introduced to carry on with the current orbital monitoring. Some of the critical contributions consist of: (1) a comprehensive literature review of the existing literature on 26 seminal articles in the fields of physics models, machine learning methods, and hybrid algorithms as well as uncertainty quantification, (2) a set of four fundamental gaps (limited generalization, cold-start problem, concept drift, and uncertainty quantification maturity), (3) a hybrid system, which combines JB2008 physics baseline, Random Forest residual learning, and Split Conformal Prediction of distribution-free uncertainty bounds, (4) a web-based continuous monitoring dashboard for real-time orbital decay tracking; and (5) case study validation on the Tiangong-1 space station reentry.
+
+
+\section{Literature Survey}
+
+
+
+The basis of atmospheric drag theory was laid by King-Hele \cite{king1987satellite}, who obtained the semi-major axis decay rate $\frac{da}{dt} = -\frac{C_D A}{m} \rho \sqrt{\mu a}$, an exponential sensitivity of orbital lifetime to thermospheric density $\rho$. Here $C_D$ denotes drag coefficient, $A/m$ is the ratio of area and mass, and $\mu$ is the gravitational parameter of Earth. Kessler and Cour-Palais \cite{kessler1978collision} developed the Kessler Syndrome by collision cascade modeling where debris-generating events may initiate runaway growth making whole orbital regions unusable over centuries thus making precise lifetime prediction a crucial step in debris mitigation.
+
+
+Picone et al. \cite{picone2002nrlmsise} created NRLMSISE-00: by adding decades of satellite drag measurements and mass spectrometer measurements, they used F10.7 solar flux and Ap geomagnetic index as drivers. Systematic biases of 15-20\% in geomagnetic storms are found in validation studies especially in cases where density enhancements are not well represented.  Bowman et al. \cite{bowman2008jb2008} developed JB2008 to address NRLMSISE-00 limitations through enhanced solar indices (S10.7, M10.7, Y10.7) and Dst for storm modeling, achieving 15-25\% density accuracy at 400 km altitude. Bruinsma \cite{bruinsma2015dtm} compiled DTM-2013 based on accelerometer values of CHAMP, GRACE, and GOCE satellites with temperature-derived density and showed the same degree of accuracy as JB2008 with similar error properties.
+
+Storz et al. \cite{storz2005hasdm} described HASDM with 5-10\% accuracy by data assimilation with 70+ calibration satellites, but the U.S. DoD classification criteria do not allow the system to be used by the broader community. Thematic reviews of thermospheric models have been conducted by Emmert and others \cite{emmert2015thermosphere}, who concluded that systematic biases were inherent in empirical adjustments to the sparse observations instead of being based on fundamental physical principles of the atmosphere, and that hybrid models that combine physical constraints with empirically-inspired corrections are the way to go.
+
+
+
+Caldas and Soares \cite{caldas2024precise} trained a two-stage machine learning predictor in orbit prediction, pitting Prophet and iTransformer (Inverse Transformer) against each other as alternative rough models in the former stage, followed by a Feed-Forward Neural Network to refine the predictions with the use of exogenous variables such as atmospheric density on the form of NRLMSISE-00 and orbital elements of the second stage. The Prophet and Feed-Forward Neural Network model obtained positioning errors of the 2-3 km range when predicting 3 days, which is better than the iTransformer variant and J2 numerical propagation after about 24 hours, but uses orders of magnitude less computational time than full numerical propagators. Single satellite (LARETS) temporal split validation constrained cross-object generalization evaluation, and the researchers did not quantify any uncertainty. Peng and Bai \cite{peng2018exploring} used Support Vector Regression using RBF kernels, with 15-30\% overall improvements over physics-only baselines when using kernel flexibility to exploit nonlinear relationships between densities and orbitals, but this was not scalable to large datasets and were not easily interpretable which limits practical use.
+
+Murphy et al. \cite{murphy2024understanding} used Random Forests to forecast atmospheric neutral density under storm time, and they found that the method significantly reduced the error (by about 6 times) in the case of a geomagnetic storm. After the feature importance analysis, solar indices (F10.7, S10.7) were found to be the major predicting factors with 3-hour lagged Dst to maintain more storm-time correction capacity. Random Forests provide the physical interpretation feature importance which is automatically built-in, resistant to outliers of sensor anomalies and computationally efficient to run in real-time. Bard et al. \cite{bard2025elucidating} applied the SHAP (SHapley Additive exPlanations) analysis to the Rand Forest approach to find out the nonlinear dependencies amongst solar indices and density, 6-12 hour geomagnetic lag timescales that capture both ionospheric and thermospheric coupling, and the importance of features depending on altitude reflecting variations in scale heights. The thermoNET examined by Izzo et al. \cite{izzo2024thermonet} is based on Neural Ordinary Differential Equations to model VLEO (Very Low Earth Orbit) thermosphere. The design was motivated by computational efficiency, to enable a surrogate model that is fast to run as an alternative to computationally intensive atmospheric density models such as NRLMSISE-00 when doing numerical orbit propagation. The method attains 10-20 percent density prediction errors and can be used to accelerate by a significant factor specific to trajectory optimization objectives, but it has a lower interpretability than ensemble methods.
+
+
+A seminal article by Karniadakis et al. \cite{karniadakis2021physics} introduced Physics-Informed Neural Networks (PINNs) with the $\mathcal{L} = \mathcal{L}_{\text{data}} + \lambda \mathcal{L}_{\text{physics}}$ formulation in which physics constraints (conservation laws, differential equations) are soft penalties and both data-fitting goals are needed. PINNs are physically consistent, which means that misbehaviour of known physics is penalized and it is possible to make accurate predictions with less data. Automatic differentiation with neural networks is prohibitively expensive in terms of computational cost, and hyperparameter  $\lambda$ fine-tuning requires domain knowledge.
+
+San-Juan et al. \cite{sanjuan2016hybrid} were the first to incorporate practicable hybrid procedures with SGP4 analytical propagation and the ARIMA (AutoRegressive Integrated Moving Average) statistical residual correction through Kalman filtering. The method has the benefit of reducing MAE 20-35\% on 1-3 day predictions through the systematic learning of physics model biases of past TLE data and correction of future predictions. The ARIMA stationarity assumption fails in cycles of 11 years of solar cycles since the nature of the thermospheric conditions change significantly, which makes this technique only useful in short-term predictions when the solar conditions are stable.
+
+Jones and Doostan \cite{jones2013collision} used Polynomial Chaos Expansions (PCE) to estimate satellite collision probabilities where uncertain variables are modeled as orthogonal poly expansion allowing easy uncertainty propagation in the nonlinear orbital dynamics. PCE offers the computational speedup (2-3 orders of magnitude) of Monte Carlo sampling with the same accuracy to estimate tail probability, which is needed when performing conjunction assessment. PCE is limited by the curse of dimensionality because the computational complexity rises exponentially with the number of uncertain parameters (initial state, atmospheric density, ballistic coefficient), which limits useful applicability.
+
+Mehta et al. \cite{mehta2018thermospheric} developed reduced-order models of thermospheric density, the Dynamic Mode Decomposition (DMD), which finds the most important spatiotemporal representations of the satellite accelerator measurements. The use of only modes of 95\%+ variance allows hundreds of realizations to be used to make ensemble predictions hundreds of times faster.  Daniell and Mehta \cite{daniell2023probabilistic} also used Bayesian neural network ensembles to predict solar flux probabilistically and they also gave complete posterior distributions and scaled 95\% prediction intervals. It is assumed that Bayesian algorithms use parametric likelihoods (usually Gaussian) which are grossly misspecified in storm-time error distributions with heavy tails, skewness and multimodality.
+
+In a monograph, Vovk et al. \cite{vovk2005algorithmic} presented the concept of conformal prediction, offering distribution-free prediction intervals with finite-sample guarantees on coverage $P(y \in C(\mathbf{x})) \geq 1-\alpha$ without parametric assumptions. The universality of conformal prediction, which operates on any base model and any data distribution is unlike the Bayesian or bootstrap methods. Lei et al. \cite{lei2018distribution} derived Split Conformal Prediction, which is a computationally efficient form has a guarantee of exact coverage by a simple computation of quantiles calculated on a calibration set. Angelopoulos and Bates \cite{angelopoulos2021gentle} wrote a review of applications of the conformal prediction technique in drug discovery, climate modeling and medical diagnostics, where they reported that there were no orbital lifetime prediction applications despite complex and time-varying non-Gaussian error distributions typically found in atmospheric density prediction during geomagnetic storms.
+\subsection{Gap Analysis}
+Orbital prediction techniques are currently limited severely in order to make them operationally viable. Models based on physics have density bias of 15-25\% and machine learning approaches are poor at extrapolating beyond training distributions. Table \ref{tab:comparison} is a systematic comparison of the literature coverage based on the major dimensions, and it was found that none of the earlier studies cover all the vital points. There are four basic gaps, which are:
+
+\textbf{Limited Generalization:} ML models that are trained to work with a limited set of satellites do not work on unseen objects with other kinds of characteristics. The method of temporal split validation greatly exaggerates the performance of the operations since the model learns the satellite-specific biases and not the universally applicable corrections. Potential solutions include meta-learning (MAML), transfer learning architectures and explicit physical characteristic encoding.
+
+\textbf{Cold-Start Problem:} New objects that are identified have no historical TLE sequences to be used during embedding the ML model, which significantly increases the need to use physics-only predictions at the cost of potential gains in accuracy. Events of breaking up give rise to thousands of fragments that are to be predicted immediately: the Iridium-Cosmos collision created 2000+ fragments, the Fengyun-1C anti-satellite test created 3000+ fragments. Cold-start situations are solved in few-shot learning, metric/prototype networks, Bayesian optimization of ballistic coefficient prediction, and combination with DISCOS databases.
+
+\textbf{Concept Drift:} There are ten times variations in the thermospheric density across the sun cycles. Models obtained at specific phases of the sun lose their strength in the following phases. Adaptive learning systems expose themselves to catastrophic forgetting. Rifts between operational deployment concepts and academic prototypes exist to establish uniform benchmarks, open-source systems, real-time space weather integration and open interfaces.
+
+\textbf{Uncertainty Quantification Maturity:} Prediction intervals that are important to making operational decisions are rarely reported in the majority of ML studies (just point accuracy measurements, MAE, RMSE). Models that use Gaussian error assumptions in the analysis of storms-time distributions fail to specifiate distributions with heavy tails and skewness. Conformal prediction gives out distribution-free guarantees with the price that careful calibration and validation of operations.
+
+\section{Methodology}
+
+\subsection{Dataset}
+
+The training data is the historical reentry data of Space-Track.org 2000-2023 that includes 47 decayed satellites and debris objects with known reentry date. These records contain TLE-computed orbital elements (semi-major axis, eccentricity, inclination, RAAN, argument of perigee, mean anomaly), calculated values (perigee altitude, orbital period), drag values (BSTAR coefficient) and current space weather values (F10.7 solar flux, Ap geomagnetic index) provided by NOAA now/SWPC. Ground truth labels comprise real reentry times collected in U.S. Space Command reentry announcements and ESA DISCOS database, making it possible to learn the residual corrections between physics predictions and experimental decay times.
+
+\begin{table*}[!ht]
+\caption{Literature Gap Analysis: Summary of Key Contributions and Limitations}
+\label{tab:comparison}
+\centering
+\scriptsize
+\begin{tabular}{|p{0.8cm}|p{2.2cm}|p{1.8cm}|p{3.5cm}|p{2.2cm}|p{3.2cm}|}
+\hline
+\textbf{Ref.} & \textbf{Author(s)} & \textbf{Category} & \textbf{Contribution} & \textbf{Accuracy} & \textbf{Key Limitation} \\
+\hline
+\cite{picone2002nrlmsise} & Picone et al. & Physics & NRLMSISE-00 empirical atmosphere model with F10.7 and Ap drivers & 15-20\% density bias & Storm-time density enhancements poorly represented \\
+\hline
+\cite{bowman2008jb2008} & Bowman et al. & Physics & JB2008 with enhanced solar indices (S10.7, M10.7, Y10.7) and Dst & 15-25\% at 400 km & Systematic biases in extreme geomagnetic conditions \\
+\hline
+\cite{storz2005hasdm} & Storz et al. & Physics & HASDM with data assimilation from 70+ calibration satellites & 5-10\% density & Classified; not publicly available \\
+\hline
+\cite{bruinsma2015dtm} & Bruinsma & Physics & DTM-2013 using CHAMP, GRACE, GOCE accelerometer data & Similar to JB2008 & Same systematic error properties as JB2008 \\
+\hline
+\cite{caldas2024precise} & Caldas \& Soares & ML & Two-stage Prophet/iTransformer + FFNN for orbit prediction & 2-3 km position error & Single satellite validation; no UQ \\
+\hline
+\cite{murphy2024understanding} & Murphy et al. & ML & Random Forest for storm-time neutral density prediction & 6x error reduction & No cross-object generalization testing \\
+\hline
+\cite{bard2025elucidating} & Bard et al. & ML & SHAP analysis of RF atmospheric density model & Improved interpretability & Limited to density, not lifetime prediction \\
+\hline
+\cite{izzo2024thermonet} & Izzo et al. & ML & Neural ODEs (thermoNET) for VLEO thermosphere modeling & 10-20\% density error & Lower interpretability than ensemble methods \\
+\hline
+\cite{peng2018exploring} & Peng \& Bai & ML & SVR with RBF kernels for orbit prediction & 15-30\% improvement & Not scalable; poor interpretability \\
+\hline
+\cite{sanjuan2016hybrid} & San-Juan et al. & Hybrid & SGP4 + ARIMA residual correction via Kalman filtering & 20-35\% MAE reduction & ARIMA stationarity fails across solar cycles \\
+\hline
+\cite{karniadakis2021physics} & Karniadakis et al. & Hybrid & Physics-Informed Neural Networks (PINNs) framework & Theoretical & Computationally expensive; limited orbital applications \\
+\hline
+\cite{jones2013collision} & Jones \& Doostan & UQ & Polynomial Chaos Expansions for collision probability & 2-3x speedup vs MC & Curse of dimensionality with many parameters \\
+\hline
+\cite{mehta2018thermospheric} & Mehta et al. & UQ & Dynamic Mode Decomposition for reduced-order density models & 100x faster ensemble & Limited to specific spatiotemporal modes \\
+\hline
+\cite{daniell2023probabilistic} & Daniell \& Mehta & UQ & Bayesian neural network ensembles for solar flux prediction & 95\% prediction intervals & Gaussian likelihood misspecified for storm-time \\
+\hline
+\cite{lei2018distribution} & Lei et al. & UQ & Split Conformal Prediction with finite-sample coverage guarantee & Exact coverage & Requires careful calibration set selection \\
+\hline
+\cite{angelopoulos2021gentle} & Angelopoulos \& Bates & UQ & Comprehensive review of conformal prediction applications & Distribution-free & No orbital lifetime applications demonstrated \\
+\hline
+\end{tabular}
+\end{table*}
+
+\subsection{System Architecture}
+
+The hybrid orbital lifetime prediction system proposed is a combination of physics-based atmospheric to predict and machine learning-based prediction of residuals and uncertainty quantification and distribution-free. The system architecture is to be composed of four key components that work in the pipeline of constant monitoring:
+
+\textbf{Data Acquisition Layer:} Space-Track.org and CelesTrak APIs provide real-time data on TLE, and NOAA Space Weather Prediction Center.
+
+
+\textbf{Physics Prediction Module:} JB2008 atmospheric density model \cite{bowman2008jb2008} gives the physics basis by numerically solving the orbital decay equation $\frac{da}{dt} = -\frac{C_D A}{2m} \rho(a) \sqrt{\mu a}$, including the NOAA predictions of the solar cycles in future atmospheric conditions.
+
+\textbf{ML Residual Learning Module:} The number of trees in a random forest regressor of 100 trees is trained on $r = y_{\text{true}} - \hat{y}_{\text{physics}}$ based on 14-dimensional feature vectors that include orbital elements, derived quantities, drag parameters, and space weather indices.
+
+
+
+Figure \ref{fig:architecture} illustrates the complete system architecture showing data flow from TLE and space weather inputs through physics and ML modules to final predictions with uncertainty bounds.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.95\columnwidth]{figure1_hops_architecture.png}}
+\caption{Continuous Orbital Lifetime Monitoring System Architecture. TLE data and space weather inputs flow through JB2008 physics model and Random Forest residual learner with conformal prediction providing distribution-free uncertainty bounds.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Hybrid Prediction Algorithm}
+
+The hybrid prediction combines physics baseline with learned residual correction:
+
+\begin{equation}
+\hat{y}_{\text{hybrid}} = \hat{y}_{\text{JB2008}} + f_{\text{RF}}(\mathbf{x})
+\label{eq:hybrid}
+\end{equation}
+
+\noindent where $\mathbf{x} \in \mathbb{R}^{14}$ includes orbital elements (semi-major axis, eccentricity, inclination, RAAN, argument of perigee, mean anomaly), derived quantities (altitude, period), drag parameters (BSTAR, ballistic coefficient), space weather indices (F10.7, Ap). The Random Forest \cite{breiman2001random} offers interpretability through feature importance, resistance to outliers and computational power to support real time operations.
+
+The entire hybrid prediction process is introduced in Algorithm. The algorithm uses TLE data, space weather indices and confidence level as inputs and sequentially uses physics prediction, ML residual correction, and conformal uncertainty quantification to create calibrated lifetime estimates with prediction intervals.
+
+
+\makeatletter
+\renewcommand{\ALG@name}{Algorithm}
+\renewcommand{\thealgorithm}{}
+\makeatother
+
+\begin{algorithm}[htbp]
+\caption{Hybrid Orbital Lifetime Prediction}
+\label{alg:hybrid}
+\begin{algorithmic}
+\REQUIRE TLE data $\mathbf{T}$, Space weather $\mathbf{W}$, Confidence level $\alpha$
+\ENSURE Lifetime estimate $\hat{L}$, Prediction interval $[L_{\text{low}}, L_{\text{up}}]$
+\STATE Parse TLE to extract orbital elements and BSTAR
+\STATE Compute physics prediction $\hat{y}_{\text{phys}} \leftarrow \text{JB2008}(\mathbf{T}, \mathbf{W})$
+\STATE Build feature vector $\mathbf{x} \leftarrow [\text{orbital}, \text{derived}, \text{drag}, \text{weather}]$
+\STATE Compute residual $r \leftarrow f_{\text{RF}}(\mathbf{x})$
+\STATE Combine: $\hat{L} \leftarrow \hat{y}_{\text{phys}} + r$
+\STATE Get calibration quantile $\hat{q} \leftarrow Q_{1-\alpha}(\{|y_j - \hat{y}_j|\})$
+\STATE Compute interval: $[L_{\text{low}}, L_{\text{up}}] \leftarrow [\hat{L} - \hat{q}, \hat{L} + \hat{q}]$
+\RETURN $\hat{L}$, $[L_{\text{low}}, L_{\text{up}}]$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Uncertainty Quantification}
+
+Split Conformal Prediction \cite{lei2018distribution, angelopoulos2021gentle} provides distribution-free intervals where the probability that $P(y \in C(\mathbf{x})) \geq 1-\alpha$ under exchangeability assumptions. After 80 /10/10 train/calibration/test split nonconformity scores $S_j = |y_j - \hat{y}_{\text{hybrid}}(\mathbf{x}_j)|$ calculated on calibration set provide prediction intervals $C(\mathbf{x}_{\text{new}}) = [\hat{y}_{\text{hybrid}}(\mathbf{x}_{\text{new}}) \pm \hat{q}]$ where $\hat{q}$ denotes the $(1-\alpha)$-quantile of calibration scores. Although conformal prediction is based on an exchangeable data, we reduce non-stationarity effects by stratifying the calibration within the phases of solar cycles, and recalibration during the periods of operational deployment.
+
+
+\section{Results and Discussion}
+
+\subsection{Web-based Single Dashboard Monitoring}
+
+The web dashboard is based on Flask and shows orbital lifetime in real time; it offers: (1) automatic TLE state fetching using NORAD catalog IDs, (2) 3D globe visualisation with location of satellites and ground tracks, (3) hybrid predictions with 95 per cent confidence intervals and (4) embedded space weather visualisation (F10.7, Ap indices). The interface makes advanced orbital predictions accessible to laypeople without specialized applications.
+
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.95\columnwidth]{figure_dashboard.png}}
+\caption{Web-based orbital lifetime monitoring dashboard displaying the real-time TLE information provided, hybrid predictions with 95\% conformal intervals with current space weather indices (F10.7, Ap).}
+\label{fig:dashboard}
+\end{figure}
+
+Figure \ref{fig:dashboard} shows the key dashboard interface within which operators may enter NORAD catalog IDs to get current TLE information and access hybrid lifetime estimates and the bounded uncertainty limits.
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.95\columnwidth]{figure_3d_globe.png}}
+\caption{Interactive 3D globe visualization displaying satellite orbital position, ground track trajectory, and coverage footprint for real-time situational awareness.}
+\label{fig:globe}
+\end{figure}
+
+Figure \ref{fig:globe} shows the interactive 3D globe visualization component that renders satellite position, orbital trajectory, and ground track in real-time, enabling intuitive spatial awareness for operators monitoring orbital decay.
+
+\subsection{Tiangong-1 Study}
+
+The hybrid system was tested on Tiangong-1 (NORAD ID: 37820), an 8,500 kg Chinese space station which had uncontrolled decayed after 380 km in altitude on April 2, 2018. Space weather and historical TLE data were downloaded in Space-Track.org and NOAA SWPC.
+
+ The continuous monitoring results are represented in Figure \ref{fig:tiangong1}. The panel in the top displays the altitude decays between 350 km and 100 km reentry level. On the lower panel, physics only predictions (red), hybrid predictions (green) and actual days to reentry (black dashed) are plotted against 95 percent conformal intervals (green shaded).
+
+
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=0.95\columnwidth]{figure7_tiangong1_case_study.png}}
+\caption{Continuous Monitoring of Tiangong-1. Upper: altitude decay profile; Lower: prediction accuracy---physics-only (red), hybrid (green), actual (black dashed) with 95\% confidence intervals.}
+\label{fig:tiangong1}
+\end{figure}
+
+The physics-only model using JB2008 model had a performance of $\pm$3 day and the hybrid model had a performance of $\pm$1.5 days. More importantly, conformal prediction intervals were used to encompass the real reentry within 95 per cent accuracy, which confirms the method of quantifying the uncertainty. The hybrid approach has always been seen to be more successful than physics-only and it learns to be biased in systematic ways towards the atmospheric density, as the altitude becomes smaller.
+
+
+\section{Conclusion}
+
+Detailed review of the literature covering 50 years of orbital lifetime prediction strategies is a systematic overview of physics based atmospheric models, machine learning, hybrid frameworks and uncertainty quantification technologies. The survey demonstrates that there are underlying tradeoffs: physics models (NRLMSISE-00, JB2008, DTM-2013) can be used universally, yet they contain a 15-25\% density bias, whereas machine learning models (Transformers, Random Forests, Neural ODEs) are able to work well on the original training distributions, but they cannot generalize to unseen objects.
+
+
+There are four basic gaps to operational deployment, namely, limited cross-object generalization, cold-start prediction problems, seasonal concept drift, and immaturity in uncertainty quantification. The proposed hybrid prediction structure is proposed to overcome these shortcomings by combining JB2008 physics baseline and Random Forest residual learning and Split Conformal Prediction of distribution-free uncertainty limits.
+
+Real-time orbital decay is also capable of being tracked by the web-based continuous monitoring dashboard and calibrated uncertainty estimates are provided by the dashboard which shows practical operational capability. The Tiangong-1 case study validates the hybrid approach, showing improved prediction accuracy over physics-only baselines and reliable uncertainty quantification through conformal prediction intervals.
+
+Future work includes training models on individual satellites and debris objects like ROSAT, UARS, Cosmos-2251, etc., and Leave-One-Satellite-Out (LOSO) cross-validation will be used to check the performance of cross-object generalization rigorously.
+
+
+\section*{Acknowledgment}
+
+The history of the atmospheric physics and orbital mechanics community over five decades of work deserves to be honored in terms of original contributions. NOAA Space Weather Prediction Center, NASA, ESA DISCOS, Space-Track.org, and CelesTrak have open data programs that allow the research in orbital lifetime predictions to continue.
+
+\begin{thebibliography}{99}
+
+\bibitem{dyreby2025analyzing}
+K.~Dyreby, F.~Caldas, and C.~Soares, ``Analyzing data quality and decay in mega-constellations: A physics-informed machine learning approach,'' \emph{arXiv preprint}, arXiv:2510.11242, 2025. \href{https://arxiv.org/abs/2510.11242}{arXiv:2510.11242}
+
+\bibitem{bard2025elucidating}
+C.~Bard, K.~Murphy, and A.~Halford, ``Elucidating the grey atmosphere: SHAP value analysis of a random forest atmospheric neutral density model,'' \emph{arXiv preprint}, arXiv:2509.26299, 2025. \href{https://arxiv.org/abs/2509.26299}{arXiv:2509.26299}
+
+\bibitem{caldas2024precise}
+F.~Caldas and C.~Soares, ``Precise and efficient orbit prediction in LEO with machine learning using exogenous variables,'' \emph{arXiv preprint}, arXiv:2407.11026, 2024. \href{https://arxiv.org/abs/2407.11026}{arXiv:2407.11026}
+
+\bibitem{murphy2024understanding}
+K.~R. Murphy, A.~J. Halford, M.~G. McHarg, R.~L. Mesquita, J.~P. Thayer, and J.~H. Clemmons, ``Understanding and modeling the dynamics of storm-time atmospheric neutral density using random forests,'' \emph{arXiv preprint}, arXiv:2407.00137, 2024. \href{https://arxiv.org/abs/2407.00137}{arXiv:2407.00137}
+
+\bibitem{izzo2024thermonet}
+D.~Izzo, G.~Acciarini, and F.~Biscani, ``NeuralODEs for VLEO simulations: Introducing thermoNET for thermosphere modeling,'' \emph{arXiv preprint}, arXiv:2405.19384, 2024. \href{https://arxiv.org/abs/2405.19384}{arXiv:2405.19384}
+
+\bibitem{baruah2024starlink}
+Y.~Baruah, S.~Roy, S.~Sinha, E.~Palmerio, S.~Pal, and D.~Nandy, ``The loss of Starlink satellites in February 2022: How moderate geomagnetic storms can adversely affect assets in low-Earth orbit,'' \emph{Space Weather}, vol.~22, no.~2, Art. no. e2023SW003716, 2024. \href{https://doi.org/10.1029/2023SW003716}{doi:10.1029/2023SW003716}
+
+\bibitem{daniell2023probabilistic}
+J.~D. Daniell and P.~M. Mehta, ``Probabilistic solar proxy forecasting with neural network ensembles,'' \emph{arXiv preprint}, arXiv:2306.02169, 2023. \href{https://arxiv.org/abs/2306.02169}{arXiv:2306.02169}
+
+\bibitem{lawrence2022space}
+A.~Lawrence, M.~L. Rawls, M.~Jah, A.~Boley, F.~Di~Vruno, S.~Garrington, M.~Kramer, S.~Lawler, J.~Lowenthal, J.~McDowell, and M.~McCaughrean, ``The case for space environmentalism,'' \emph{Nature Astronomy}, vol.~6, no.~4, pp.~428--435, 2022. \href{https://doi.org/10.1038/s41550-022-01655-6}{doi:10.1038/s41550-022-01655-6}
+
+\bibitem{karniadakis2021physics}
+G.~E. Karniadakis, I.~G. Kevrekidis, L.~Lu, P.~Perdikaris, S.~Wang, and L.~Yang, ``Physics-informed machine learning,'' \emph{Nature Reviews Physics}, vol.~3, no.~6, pp.~422--440, 2021. \href{https://doi.org/10.1038/s42254-021-00314-5}{doi:10.1038/s42254-021-00314-5}
+
+\bibitem{angelopoulos2021gentle}
+A.~N. Angelopoulos and S.~Bates, ``A gentle introduction to conformal prediction and distribution-free uncertainty quantification,'' \emph{arXiv preprint}, arXiv:2107.07511, 2021. \href{https://arxiv.org/abs/2107.07511}{arXiv:2107.07511}
+
+\bibitem{lei2018distribution}
+J.~Lei, M.~G'Sell, A.~Rinaldo, R.~J. Tibshirani, and L.~Wasserman, ``Distribution-free predictive inference for regression,'' \emph{Journal of the American Statistical Association}, vol.~113, no.~523, pp.~1094--1111, 2018. \href{https://doi.org/10.1080/01621459.2017.1307116}{doi:10.1080/01621459.2017.1307116}
+
+\bibitem{peng2018exploring}
+H.~Peng and X.~Bai, ``Exploring capability of support vector machine for improving satellite orbit prediction accuracy,'' \emph{Journal of Aerospace Information Systems}, vol.~15, no.~8, pp.~449--456, 2018. \href{https://doi.org/10.2514/1.I010616}{doi:10.2514/1.I010616}
+
+\bibitem{mehta2018thermospheric}
+P.~M. Mehta, R.~Linares, and E.~K. Sutton, ``A quasi-physical dynamic reduced order model for thermospheric mass density via Hermitian space-dynamic mode decomposition,'' \emph{Space Weather}, vol.~16, no.~5, pp.~569--588, 2018. \href{https://doi.org/10.1029/2018SW001840}{doi:10.1029/2018SW001840}
+
+\bibitem{sanjuan2016hybrid}
+J.~F. San-Juan, M.~San-Mart\'{i}n, I.~P\'{e}rez, and R.~L\'{o}pez, ``Hybrid perturbation methods based on statistical time series models,'' \emph{Advances in Space Research}, vol.~57, no.~8, pp.~1641--1651, 2016. \href{https://doi.org/10.1016/j.asr.2015.05.025}{doi:10.1016/j.asr.2015.05.025}
+
+\bibitem{bruinsma2015dtm}
+S.~L. Bruinsma, ``The DTM-2013 thermosphere model,'' \emph{Journal of Space Weather and Space Climate}, vol.~5, Art. no. A1, 2015. \href{https://doi.org/10.1051/swsc/2015001}{doi:10.1051/swsc/2015001}
+
+\bibitem{emmert2015thermosphere}
+J.~T. Emmert, ``Thermospheric mass density: A review,'' \emph{Advances in Space Research}, vol.~56, no.~5, pp.~773--824, 2015. \href{https://doi.org/10.1016/j.asr.2015.05.038}{doi:10.1016/j.asr.2015.05.038}
+
+\bibitem{jones2013collision}
+B.~A. Jones and A.~Doostan, ``Satellite collision probability estimation using polynomial chaos expansions,'' \emph{Advances in Space Research}, vol.~52, no.~11, pp.~1860--1875, 2013. \href{https://doi.org/10.1016/j.asr.2013.08.027}{doi:10.1016/j.asr.2013.08.027}
+
+\bibitem{bowman2008jb2008}
+B.~R. Bowman, W.~K. Tobiska, F.~A. Marcos, C.~Y. Huang, C.~S. Lin, and W.~J. Burke, ``A new empirical thermospheric density model JB2008 using new solar and geomagnetic indices,'' in \emph{Proc. AIAA/AAS Astrodyn. Specialist Conf.}, 2008, Paper AIAA 2008-6438. \href{https://doi.org/10.2514/6.2008-6438}{doi:10.2514/6.2008-6438}
+
+\bibitem{storz2005hasdm}
+M.~F. Storz, B.~R. Bowman, M.~J. Branson, S.~J. Casali, and W.~K. Tobiska, ``High accuracy satellite drag model (HASDM),'' \emph{Advances in Space Research}, vol.~36, no.~12, pp.~2497--2505, 2005. \href{https://doi.org/10.1016/j.asr.2004.02.020}{doi:10.1016/j.asr.2004.02.020}
+
+\bibitem{vovk2005algorithmic}
+V.~Vovk, A.~Gammerman, and G.~Shafer, \emph{Algorithmic Learning in a Random World}. New York, NY, USA: Springer, 2005. \href{https://doi.org/10.1007/b106715}{doi:10.1007/b106715}
+
+\bibitem{picone2002nrlmsise}
+J.~M. Picone, A.~E. Hedin, D.~P. Drob, and A.~C. Aikin, ``NRLMSISE-00 empirical model of the atmosphere: Statistical comparisons and scientific issues,'' \emph{Journal of Geophysical Research: Space Physics}, vol.~107, no.~A12, pp.~SIA 15-1--SIA 15-16, 2002. \href{https://doi.org/10.1029/2002JA009430}{doi:10.1029/2002JA009430}
+
+\bibitem{breiman2001random}
+L.~Breiman, ``Random forests,'' \emph{Machine Learning}, vol.~45, no.~1, pp.~5--32, 2001. \href{https://doi.org/10.1023/A:1010933404324}{doi:10.1023/A:1010933404324}
+
+\bibitem{king1987satellite}
+D.~King-Hele, \emph{Satellite Orbits in an Atmosphere: Theory and Application}. Glasgow, UK: Blackie, 1987. ISBN: 978-0-216-92252-5.
+
+\bibitem{kessler1978collision}
+D.~J. Kessler and B.~G. Cour-Palais, ``Collision frequency of artificial satellites: The creation of a debris belt,'' \emph{Journal of Geophysical Research: Space Physics}, vol.~83, no.~A6, pp.~2637--2646, 1978. \href{https://doi.org/10.1029/JA083iA06p02637}{doi:10.1029/JA083iA06p02637}
+
+\bibitem{kelso2024celestrak}
+T.~S. Kelso, ``CelesTrak: NORAD two-line element sets and satellite catalog,'' 2024. [Online]. Available: \url{https://celestrak.org}
+
+\bibitem{noaaswpc2024}
+NOAA Space Weather Prediction Center, ``Solar cycle progression and space weather data products,'' 2024. [Online]. Available: \url{https://www.swpc.noaa.gov}
+
+\bibitem{spacetrack2024api}
+18th Space Defense Squadron, U.S. Space Force, ``Space-Track.org: Space situational awareness sharing program,'' 2024. [Online]. Available: \url{https://www.space-track.org}
+
+\end{thebibliography}
+
+\end{document}

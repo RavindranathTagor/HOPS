@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OrbiPredict - Orbital Lifetime Prediction System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/satellite.js/4.0.0/satellite.min.js"></script>
+    <style>
+        :root {
+            /* Light Theme Colors */
+            --bg-primary: #F8FAFC;
+            --bg-secondary: #FFFFFF;
+            --bg-tertiary: #F1F5F9;
+            --bg-card: rgba(255, 255, 255, 0.95);
+            
+            --accent-primary: #2563EB;
+            --accent-secondary: #059669;
+            --accent-danger: #DC2626;
+            --accent-warning: #D97706;
+            
+            --text-primary: #1E293B;
+            --text-secondary: #475569;
+            --text-muted: #64748B;
+            
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(37, 99, 235, 0.08) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(5, 150, 105, 0.08) 0%, transparent 20%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 3rem 0 2rem;
+            border-bottom: 1px solid var(--glass-border);
+            margin-bottom: 2rem;
+        }
+
+        .logo-container {
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            background: rgba(37, 99, 235, 0.1);
+            border: 1px solid rgba(37, 99, 235, 0.3);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: var(--accent-primary);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(90deg, #1E293B, #475569);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+
+        /* Status Cards */
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .status-card {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .status-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+        }
+
+        .status-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .status-icon.active {
+            color: var(--accent-secondary);
+            background: rgba(5, 150, 105, 0.1);
+            box-shadow: 0 2px 8px rgba(5, 150, 105, 0.2);
+        }
+
+        .status-icon.inactive {
+            color: var(--accent-danger);
+            background: rgba(220, 38, 38, 0.1);
+        }
+
+        .status-info h4 {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+        }
+
+        .status-info p {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Main Layout */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* Card */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(241, 245, 249, 0.8);
+        }
+
+        .card-header h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--accent-primary);
+        }
+
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        /* Input Grid */
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .input-grid { grid-template-columns: 1fr; }
+        }
+
+        .input-section-title {
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--accent-primary);
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 0.75rem;
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            background: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 1.5rem 0;
+        }
+
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .divider span {
+            padding: 0 1rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Buttons */
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+
+        .btn-full { grid-column: 1 / -1; }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), #2563EB);
+            color: white;
+            box-shadow: 0 4px 14px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: #F1F5F9;
+            color: var(--text-primary);
+            border: 1px solid #CBD5E1;
+        }
+
+        .btn-secondary:hover {
+            background: #E2E8F0;
+        }
+
+        .btn-info {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent-secondary);
+            border: 1px solid var(--accent-secondary);
+        }
+
+        .btn-info:hover {
+            background: var(--accent-secondary);
+            color: white;
+        }
+
+        /* Examples */
+        .example-item {
+            padding: 1rem;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .example-item:hover {
+            background: #F8FAFC;
+            border-color: var(--accent-primary);
+            transform: translateX(4px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .example-item h4 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .example-badge {
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: auto;
+        }
+
+        .example-badge.active { background: rgba(16, 185, 129, 0.2); color: var(--accent-secondary); }
+        .example-badge.decayed { background: rgba(239, 68, 68, 0.2); color: var(--accent-danger); }
+        
+        /* Training Status Badges */
+        .training-badge {
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .training-badge.seen {
+            background: linear-gradient(135deg, rgba(5, 150, 105, 0.15), rgba(6, 95, 70, 0.2));
+            color: #047857;
+            border: 1px solid rgba(5, 150, 105, 0.4);
+        }
+        
+        .training-badge.unseen {
+            background: linear-gradient(135deg, rgba(217, 119, 6, 0.15), rgba(180, 83, 9, 0.2));
+            color: #B45309;
+            border: 1px solid rgba(217, 119, 6, 0.4);
+        }
+        
+        .type-badge {
+            font-size: 0.6rem;
+            padding: 2px 6px;
+            border-radius: 3px;
+            background: rgba(148, 163, 184, 0.2);
+            color: #94a3b8;
+        }
+        
+        .example-meta {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .example-desc {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+        
+        .example-item.seen {
+            border-left: 3px solid #059669;
+        }
+        
+        .example-item.unseen {
+            border-left: 3px solid #D97706;
+        }
+        
+        /* Accuracy Info Styles */
+        .accuracy-metrics {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 0.75rem;
+        }
+        
+        .accuracy-badge {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .accuracy-badge.seen {
+            background: rgba(5, 150, 105, 0.15);
+            color: #047857;
+            border: 1px solid rgba(5, 150, 105, 0.3);
+        }
+        
+        .accuracy-badge.unseen {
+            background: rgba(217, 119, 6, 0.15);
+            color: #B45309;
+            border: 1px solid rgba(217, 119, 6, 0.3);
+        }
+        
+        .accuracy-note {
+            font-size: 0.8rem;
+            margin-top: 0.75rem;
+            color: var(--text-muted);
+        }
+        
+        .alert.success {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(6, 95, 70, 0.1));
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+        
+        .alert.info {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(29, 78, 216, 0.1));
+            border-color: rgba(59, 130, 246, 0.4);
+        }
+
+        /* Orbit Visualizer */
+        .orbit-visualizer-container {
+            background: linear-gradient(180deg, #0C4A6E 0%, #1E3A5F 50%, #0F172A 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+            min-height: 320px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2), inset 0 0 60px rgba(0,0,0,0.3);
+            border: 1px solid #334155;
+        }
+
+        .orbit-scene {
+            position: relative;
+            width: 260px;
+            height: 260px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform-style: preserve-3d;
+            perspective: 1000px;
+        }
+
+        .earth {
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle at 30% 30%, #60a5fa, #2563eb, #1e3a8a);
+            border-radius: 50%;
+            position: relative;
+            z-index: 10;
+            box-shadow: 0 0 30px rgba(37, 99, 235, 0.6), inset -20px -20px 50px rgba(0,0,0,0.5);
+        }
+
+        .earth::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 50%;
+            background: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgdmlld0JveD0iMCAwIDIwIDIwIiBmaWxsPSJub25lIiBzdHJva2U9InJnYmEoMjU1LDI1NSwyNTUsMC4yKSIgc3Ryb2tlLXdpZHRoPSIxIj48cGF0aCBkPSJNMCAxMGM1IDAgNS01IDEwLTVzNSA1IDEwIDUiLz48L3N2Zz4=');
+            opacity: 0.3;
+            animation: earth-spin 60s linear infinite;
+        }
+
+        .orbit-path {
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            border: 2px dashed rgba(37, 99, 235, 0.5);
+            border-radius: 50%;
+            animation: rotate 30s linear infinite;
+            transform: rotateX(60deg);
+        }
+
+        .satellite-wrapper {
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            animation: orbit 10s linear infinite;
+            transform: rotateX(60deg);
+            transform-style: preserve-3d;
+        }
+
+        .satellite-icon {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%) rotateX(-60deg);
+            color: #1E293B;
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px rgba(37, 99, 235, 0.5);
+            background: #FFFFFF;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            border: 2px solid #2563EB;
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.3);
+            z-index: 20;
+        }
+
+        @keyframes orbit {
+            from { transform: rotateZ(0deg) rotateX(60deg); }
+            to { transform: rotateZ(360deg) rotateX(60deg); }
+        }
+
+        @keyframes earth-spin {
+            from { background-position: 0 0; }
+            to { background-position: 100px 0; }
+        }
+
+        @keyframes rotate {
+            from { transform: rotateZ(0deg) rotateX(60deg); }
+            to { transform: rotateZ(360deg) rotateX(60deg); }
+        }
+
+        /* Results */
+        .results-panel { min-height: 400px; }
+
+        .empty-state {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 4rem 2rem;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+            color: var(--accent-primary);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metric-box {
+            background: #FFFFFF;
+            padding: 1.25rem;
+            border-radius: 12px;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .metric-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .metric-unit {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Alert */
+        .alert {
+            padding: 1.25rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            border: 1px solid;
+        }
+
+        .alert.danger {
+            background: rgba(220, 38, 38, 0.08);
+            border-color: rgba(220, 38, 38, 0.3);
+            color: var(--accent-danger);
+        }
+
+        .alert.warning {
+            background: rgba(217, 119, 6, 0.08);
+            border-color: rgba(217, 119, 6, 0.3);
+            color: var(--accent-warning);
+        }
+
+        /* Section */
+        .section {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .section-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(37, 99, 235, 0.1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-primary);
+        }
+
+        .section-title h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .section-title p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .hidden { display: none !important; }
+        
+        /* Loading Spinner */
+        .spinner {
+            border: 3px solid rgba(59, 130, 246, 0.1);
+            border-top: 3px solid var(--accent-primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1.5rem;
+        }
+        
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .loading { text-align: center; padding: 3rem; }
+
+        /* Navigation */
+        .nav-links {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .nav-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+        }
+
+        .nav-link:hover {
+            color: var(--accent-primary);
+            background: rgba(37, 99, 235, 0.08);
+            border-color: rgba(37, 99, 235, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .nav-link.active {
+            color: var(--accent-primary);
+            background: rgba(37, 99, 235, 0.08);
+            border-color: rgba(37, 99, 235, 0.3);
+        }
+
+        .metric-value.small-text {
+            font-size: 1.2rem;
+        }
+
+        .example-norad {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-left: 1.5rem;
+        }
+
+        .live-indicator {
+            color: #059669;
+            font-size: 0.75rem;
+            margin-left: 4px;
+        }
+
+        .metric-box-full-width {
+            grid-column: 1/-1;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .info-icon-large {
+            margin-bottom: 0.5rem;
+            font-size: 1.5rem;
+        }
+
+        .metric-value-medium {
+            font-size: 1.2rem;
+        }
+
+        .orbit-hud {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid #E2E8F0;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hud-label {
+            font-size: 0.7rem;
+            color: #64748B;
+            letter-spacing: 1px;
+            margin-bottom: 2px;
+            font-weight: 600;
+        }
+
+        .hud-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #1E293B;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .hud-item.highlight .hud-value {
+            color: #2563EB;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.7); }
+            70% { opacity: 1; box-shadow: 0 0 0 10px rgba(5, 150, 105, 0); }
+            100% { opacity: 1; box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo-container">
+                <div class="logo">
+                    <i class="fas fa-satellite"></i>
+                </div>
+            </div>
+            <h1>OrbiPredict</h1>
+            <p class="subtitle">Hybrid Physics + ML Orbital Lifetime Prediction System (Optimized for LEO)</p>
+            
+            <div class="nav-links">
+                <a href="/" class="nav-link active">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a href="/recent-decays" class="nav-link">
+                    <i class="fas fa-history"></i> Recent Decays
+                </a>
+            </div>
+        </div>
+
+        <!-- Status Cards -->
+        <div class="status-grid">
+            <div class="status-card">
+                <div class="status-icon active">
+                    <i class="fas fa-brain"></i>
+                </div>
+                <div class="status-info">
+                    <h4>Hybrid Model</h4>
+                    <p>Active (MAE 1.47d)</p>
+                </div>
+            </div>
+
+            <div class="status-card" id="spacetrack-card">
+                <div class="status-icon active">
+                    <i class="fas fa-flag-usa"></i>
+                </div>
+                <div class="status-info">
+                    <h4>Space-Track.org</h4>
+                    <p>Checking...</p>
+                </div>
+            </div>
+
+            <div class="status-card" id="esa-card">
+                <div class="status-icon active">
+                    <i class="fas fa-globe-europe"></i>
+                </div>
+                <div class="status-info">
+                    <h4>ESA DISCOS</h4>
+                    <p>Checking...</p>
+                </div>
+            </div>
+
+            <div class="status-card" id="spaceweather-card">
+                <div class="status-icon active">
+                    <i class="fas fa-sun"></i>
+                </div>
+                <div class="status-info">
+                    <h4>Space Weather</h4>
+                    <p>Loading...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div class="alert danger hidden" id="error">
+            <div class="alert-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <div class="alert-content">
+                <h4>Error</h4>
+                <p id="errorMessage"></p>
+            </div>
+        </div>
+
+        <!-- Main Layout -->
+        <div class="main-layout">
+            <!-- Input Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-rocket"></i> Orbital Lifetime Prediction</h3>
+                </div>
+                <div class="card-body">
+                    <div class="input-grid">
+                        <!-- Left Column: Prediction Form -->
+                        <div>
+                            <h4 class="input-section-title">
+                                <i class="fas fa-edit"></i> Prediction Input
+                            </h4>
+                            <div class="form-group">
+                                <label><i class="fas fa-hashtag"></i> NORAD Catalog ID</label>
+                                <input type="number" id="noradId" placeholder="e.g., 34454">
+                            </div>
+
+                            <div class="divider">
+                                <span>OR ENTER TLE DATA</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label><i class="fas fa-code"></i> TLE Line 1</label>
+                                <textarea id="tleLine1" placeholder="1 25544U 98067A   ..."></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label><i class="fas fa-code"></i> TLE Line 2</label>
+                                <textarea id="tleLine2" placeholder="2 25544  51.6400 ..."></textarea>
+                            </div>
+
+                            <div class="btn-group">
+                                <button class="btn btn-primary" id="predictBtn">
+                                    <i class="fas fa-calculator"></i>
+                                    Predict Lifetime
+                                </button>
+                                <button class="btn btn-secondary" id="clearBtn">
+                                    <i class="fas fa-eraser"></i>
+                                    Clear
+                                </button>
+                                <button class="btn btn-info btn-full" id="recentReentriesBtn">
+                                    <i class="fas fa-history"></i>
+                                    View Recent Reentries (Last 30 Days)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Example Satellites -->
+                        <div>
+                            <h4 class="input-section-title">
+                                <i class="fas fa-star"></i> Example Satellites
+                            </h4>
+                            <div id="examples"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Panel -->
+            <div class="card">
+                <div class="card-body results-panel" id="resultsPanel">
+                    <!-- Empty State -->
+                    <div class="empty-state" id="emptyState">
+                        <i class="fas fa-chart-line"></i>
+                        <h3>Ready to Predict</h3>
+                        <p>Enter a NORAD ID or TLE data to start the analysis</p>
+                    </div>
+
+                    <!-- Loading -->
+                    <div class="loading hidden" id="loading">
+                        <div class="spinner"></div>
+                        <h3>Computing Trajectory...</h3>
+                        <p>Running hybrid physics + machine learning model</p>
+                    </div>
+
+                    <!-- Results -->
+                    <div class="results-content hidden" id="results">
+                        
+                        <!-- Live Orbit Visualizer -->
+                        <div class="orbit-visualizer-container" style="padding: 0; height: 600px; display: block;">
+                            <div id="liveOrbitMap" style="width: 100%; height: 100%;"></div>
+                            
+                            <div class="orbit-hud" style="position: absolute; top: 20px; left: 20px; pointer-events: none; z-index: 100;">
+                                <div class="hud-item">
+                                    <div class="hud-label">TARGET</div>
+                                    <div class="hud-value" id="hudName">SAT-1</div>
+                                </div>
+                                <div class="hud-item highlight">
+                                    <div class="hud-label">REENTRY</div>
+                                    <div class="hud-value" id="hudDate">--/--/--</div>
+                                </div>
+                                <div class="hud-item">
+                                    <div class="hud-label">LIFETIME</div>
+                                    <div class="hud-value" id="hudDays">0.0 d</div>
+                                </div>
+                                <div class="hud-item" style="margin-top: 10px;">
+                                    <div class="hud-label">ALTITUDE</div>
+                                    <div class="hud-value" id="hudAlt">0 km</div>
+                                </div>
+                                <div class="hud-item">
+                                    <div class="hud-label">VELOCITY</div>
+                                    <div class="hud-value" id="hudVel">0 km/s</div>
+                                </div>
+                            </div>
+                            
+                            <div style="position: absolute; bottom: 20px; right: 20px; pointer-events: none; z-index: 100;">
+                                <div class="status-icon active" style="width: auto; padding: 5px 15px; font-size: 0.8rem; gap: 8px; background: rgba(255,255,255,0.95); border: 1px solid #059669; color: #059669; font-weight: 600;">
+                                    <span style="width: 8px; height: 8px; background: #059669; border-radius: 50%; display: inline-block; animation: pulse 2s infinite;"></span>
+                                    LIVE TRACKING
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="decayAlert"></div>
+                        <div id="warningsContainer"></div>
+
+                        <div class="metrics-grid">
+                            <div class="metric-box">
+                                <div class="metric-label">
+                                    <i class="fas fa-calculator"></i>
+                                    Physics Model
+                                </div>
+                                <div class="metric-value" id="physicsValue">0</div>
+                                <div class="metric-unit">days</div>
+                            </div>
+
+                            <div class="metric-box">
+                                <div class="metric-label">
+                                    <i class="fas fa-brain"></i>
+                                    Hybrid Prediction
+                                </div>
+                                <div class="metric-value" id="hybridValue">0</div>
+                                <div class="metric-unit">days</div>
+                            </div>
+
+                            <div class="metric-box">
+                                <div class="metric-label">
+                                    <i class="fas fa-calendar"></i>
+                                    Reentry Date
+                                </div>
+                                <div class="metric-value small-text" id="reentryDate">-</div>
+                                <div class="metric-unit">predicted</div>
+                            </div>
+
+                            <div class="metric-box">
+                                <div class="metric-label">
+                                    <i class="fas fa-percent"></i>
+                                    Confidence
+                                </div>
+                                <div class="metric-value" id="confidence">0%</div>
+                                <div class="metric-unit">score</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div id="chartsContainer" class="hidden">
+            <!-- Trajectory Chart -->
+            <div class="section">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="section-title">
+                        <h3>Altitude Decay Trajectory</h3>
+                        <p>Predicted orbital altitude decay over time</p>
+                    </div>
+                </div>
+                <div id="trajectoryChart"></div>
+            </div>
+
+            <!-- Decay Rate Over Time -->
+            <div class="section">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="section-title">
+                        <h3>Orbital Decay Rate</h3>
+                        <p>Rate of altitude loss over time - Shows accelerating decay as satellite descends</p>
+                    </div>
+                </div>
+                <div id="decayRateChart"></div>
+            </div>
+
+            <!-- Orbital Parameters -->
+            <div class="section">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fas fa-satellite-dish"></i>
+                    </div>
+                    <div class="section-title">
+                        <h3>Orbital Parameters</h3>
+                        <p>Current satellite orbital characteristics</p>
+                    </div>
+                </div>
+                <div class="metrics-grid" id="orbitalParams"></div>
+            </div>
+
+            <!-- Multi-Source Validation -->
+            <div class="section hidden" id="multiSourceSection">
+                <div class="section-header">
+                    <div class="section-icon">
+                        <i class="fas fa-check-double"></i>
+                    </div>
+                    <div class="section-title">
+                        <h3>Multi-Source Validation</h3>
+                        <p>Cross-validation with official space agency data</p>
+                    </div>
+                </div>
+                <div id="multiSourceComparison"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+
+        // Check validation sources status
+        async function checkValidationSources() {
+            try {
+                const response = await fetch(`${API_URL}/api`);
+                const data = await response.json();
+                
+                // Update Space-Track status
+                const stCard = document.getElementById('spacetrack-card');
+                const stIcon = stCard.querySelector('.status-icon');
+                const stText = stCard.querySelector('p');
+                
+                if (data.data_sources?.spacetrack?.available) {
+                    stIcon.classList.add('active');
+                    stIcon.classList.remove('inactive');
+                    stText.textContent = 'Active';
+                } else {
+                    stIcon.classList.remove('active');
+                    stIcon.classList.add('inactive');
+                    stText.textContent = 'Offline';
+                }
+                
+                // Update ESA DISCOS status
+                const esaCard = document.getElementById('esa-card');
+                const esaIcon = esaCard.querySelector('.status-icon');
+                const esaText = esaCard.querySelector('p');
+                
+                if (data.data_sources?.esa_discos?.available) {
+                    esaIcon.classList.add('active');
+                    esaIcon.classList.remove('inactive');
+                    esaText.textContent = 'Active';
+                } else {
+                    esaIcon.classList.remove('active');
+                    esaIcon.classList.add('inactive');
+                    esaText.textContent = 'Offline';
+                }
+                
+                // Update Space Weather status
+                await updateSpaceWeather();
+                
+            } catch (error) {
+                console.error('Failed to check validation sources:', error);
+            }
+        }
+
+        // Update space weather status
+        async function updateSpaceWeather() {
+            try {
+                const response = await fetch(`${API_URL}/space-weather`);
+                const data = await response.json();
+                
+                const swCard = document.getElementById('spaceweather-card');
+                const swIcon = swCard.querySelector('.status-icon');
+                const swText = swCard.querySelector('p');
+                
+                if (data.success) {
+                    swIcon.classList.add('active');
+                    swIcon.classList.remove('inactive');
+                    swText.innerHTML = `F10.7: ${data.f107} SFU<br>${data.f107_description}`;
+                } else {
+                    swIcon.classList.remove('active');
+                    swIcon.classList.add('inactive');
+                    swText.textContent = 'Offline';
+                }
+            } catch (error) {
+                console.error('Failed to fetch space weather:', error);
+                const swCard = document.getElementById('spaceweather-card');
+                const swIcon = swCard.querySelector('.status-icon');
+                const swText = swCard.querySelector('p');
+                swIcon.classList.remove('active');
+                swIcon.classList.add('inactive');
+                swText.textContent = 'Offline';
+            }
+        }
+
+        // Load example satellites
+        async function loadExamples() {
+            try {
+                const response = await fetch(`${API_URL}/satellites`);
+                const data = await response.json();
+                
+                const container = document.getElementById('examples');
+                container.innerHTML = data.satellites.map(sat => {
+                    const isSeen = sat.training_status === 'seen';
+                    const statusBadge = isSeen 
+                        ? '<span class="training-badge seen" title="Model trained on this satellite - High Accuracy">SEEN ★</span>'
+                        : '<span class="training-badge unseen" title="Model has NOT seen this satellite - Lower Accuracy">UNSEEN</span>';
+                    const typeIcon = sat.type === 'Debris' ? 'meteor' : (sat.type === 'Rocket Body' ? 'rocket' : 'satellite');
+                    const statusIcon = sat.status === 'Decayed' ? '🔴' : '🟢';
+                    
+                    return `
+                        <div class="example-item ${sat.training_status}" onclick="loadExample(${sat.norad_id})">
+                            <h4>
+                                <i class="fas fa-${typeIcon}"></i>
+                                ${sat.name}
+                            </h4>
+                            <p class="example-norad">NORAD: ${sat.norad_id} ${statusIcon}</p>
+                            <div class="example-meta">
+                                ${statusBadge}
+                                <span class="type-badge">${sat.type}</span>
+                            </div>
+                            ${sat.description ? `<p class="example-desc">${sat.description}</p>` : ''}
+                        </div>
+                    `;
+                }).join('');
+                
+                // Store accuracy info globally
+                if (data.accuracy_info) {
+                    window.accuracyInfo = data.accuracy_info;
+                }
+            } catch (error) {
+                console.error('Failed to load examples:', error);
+            }
+        }
+
+        function loadExample(noradId) {
+            document.getElementById('noradId').value = noradId;
+            document.getElementById('tleLine1').value = '';
+            document.getElementById('tleLine2').value = '';
+        }
+
+        // Predict button handler
+        document.getElementById('predictBtn').addEventListener('click', async () => {
+            const noradId = document.getElementById('noradId').value;
+            const tleLine1 = document.getElementById('tleLine1').value;
+            const tleLine2 = document.getElementById('tleLine2').value;
+
+            if (!noradId && (!tleLine1 || !tleLine2)) {
+                showError('Please enter either a NORAD ID or both TLE lines');
+                return;
+            }
+
+            hideError();
+            showLoading();
+
+            const payload = {};
+            if (noradId) {
+                payload.norad_id = parseInt(noradId);
+            } else {
+                payload.tle_line1 = tleLine1.trim();
+                payload.tle_line2 = tleLine2.trim();
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/predict`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    showError(data.error || 'Prediction failed');
+                    return;
+                }
+
+                displayResults(data);
+            } catch (error) {
+                showError(`Network error: ${error.message}`);
+            }
+        });
+
+        // Display results
+        function displayResults(data) {
+            // Stop any existing orbit simulation immediately
+            if (orbitInterval) {
+                clearInterval(orbitInterval);
+                orbitInterval = null;
+            }
+
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('results').classList.remove('hidden');
+            document.getElementById('chartsContainer').classList.remove('hidden');
+
+            // Update HUD
+            document.getElementById('hudName').textContent = data.satellite.name.substring(0, 10);
+            
+            if (data.is_decayed) {
+                document.getElementById('hudDate').textContent = "DECAYED";
+                document.getElementById('hudDays').textContent = "0.0 d";
+                document.getElementById('hudAlt').textContent = "0.0 km";
+                document.getElementById('hudVel').textContent = "0.00 km/s";
+                
+                // Clear the map for decayed objects
+                Plotly.purge('liveOrbitMap');
+                document.getElementById('liveOrbitMap').innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);flex-direction:column;"><i class="fas fa-meteor" style="font-size:3rem;margin-bottom:1rem;opacity:0.5;"></i><p>Object has decayed</p></div>';
+            } else {
+                document.getElementById('hudDate').textContent = data.predictions.reentry_date;
+                document.getElementById('hudDays').textContent = data.predictions.hybrid_days.toFixed(1) + " d";
+            }
+
+            // Initialize Live Orbit
+            if (!data.is_decayed && data.satellite.tle_line1 && data.satellite.tle_line2) {
+                initLiveOrbit(data.satellite.tle_line1, data.satellite.tle_line2, data.satellite.name);
+            }
+
+            // Decay alert
+            if (data.is_decayed && data.decay_info) {
+                document.getElementById('decayAlert').innerHTML = `
+                    <div class="alert danger">
+                        <div class="alert-icon">🛑</div>
+                        <div class="alert-content">
+                            <h4>Satellite Already Decayed</h4>
+                            <p><strong>Reentry Date:</strong> ${data.decay_info.actual_decay_date}</p>
+                            <p><strong>Source:</strong> ${data.decay_info.source}</p>
+                            <p>${data.decay_info.message}</p>
+                        </div>
+                    </div>
+                `;
+                // Hide prediction metrics for decayed satellites
+                document.querySelector('.metrics-grid').style.display = 'none';
+            } else {
+                document.getElementById('decayAlert').innerHTML = '';
+                // Show prediction metrics for active satellites
+                document.querySelector('.metrics-grid').style.display = 'grid';
+            }
+
+            // Warnings
+            if (data.warnings && data.warnings.length > 0) {
+                document.getElementById('warningsContainer').innerHTML = `
+                    <div class="alert warning">
+                        <div class="alert-icon">⚠️</div>
+                        <div class="alert-content">
+                            <h4>Prediction Warnings</h4>
+                            ${data.warnings.map(w => `<p>• ${w}</p>`).join('')}
+                        </div>
+                    </div>
+                `;
+            } else {
+                document.getElementById('warningsContainer').innerHTML = '';
+            }
+
+            // Metrics
+            if (data.predictions) {
+                document.getElementById('physicsValue').textContent = data.predictions.physics_days.toFixed(1);
+                document.getElementById('hybridValue').textContent = data.predictions.hybrid_days.toFixed(1);
+                document.getElementById('reentryDate').textContent = data.predictions.reentry_date;
+                document.getElementById('confidence').textContent = data.predictions.confidence_score.toFixed(4);
+            }
+            
+            // Show accuracy info based on training status (SEEN vs UNSEEN)
+            if (data.expected_accuracy) {
+                const acc = data.expected_accuracy;
+                const isSeen = acc.status === 'SEEN';
+                const statusClass = isSeen ? 'seen' : 'unseen';
+                const statusIcon = isSeen ? '★' : '⚠️';
+                
+                let accuracyHtml = `
+                    <div class="alert ${isSeen ? 'success' : 'info'}">
+                        <div class="alert-icon">${statusIcon}</div>
+                        <div class="alert-content">
+                            <h4>Model Accuracy: ${acc.status}</h4>
+                            <p><strong>${acc.description}</strong></p>
+                            <div class="accuracy-metrics">
+                                <span class="accuracy-badge ${statusClass}">
+                                    Expected MAE: ~${acc.expected_mae_days.toFixed(1)} days
+                                </span>
+                                <span class="accuracy-badge ${statusClass}">
+                                    Expected Improvement: ${acc.expected_improvement.toFixed(1)}%
+                                </span>
+                                <span class="accuracy-badge ${statusClass}">
+                                    Confidence: ${acc.confidence_level}
+                                </span>
+                            </div>
+                            ${acc.note ? `<p class="accuracy-note"><i class="fas fa-info-circle"></i> ${acc.note}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+                
+                // Insert accuracy info after decay alert
+                let accuracyContainer = document.getElementById('accuracyInfoContainer');
+                if (!accuracyContainer) {
+                    accuracyContainer = document.createElement('div');
+                    accuracyContainer.id = 'accuracyInfoContainer';
+                    const decayAlert = document.getElementById('decayAlert');
+                    decayAlert.parentNode.insertBefore(accuracyContainer, decayAlert.nextSibling);
+                }
+                accuracyContainer.innerHTML = accuracyHtml;
+            }
+
+            // Orbital parameters
+            if (data.orbital_parameters) {
+                const params = data.orbital_parameters;
+                
+                // Update section header based on status
+                const paramSection = document.getElementById('orbitalParams').closest('.section');
+                if (paramSection) {
+                    const titleEl = paramSection.querySelector('.section-title h3');
+                    const descEl = paramSection.querySelector('.section-title p');
+                    
+                    if (data.is_decayed) {
+                        titleEl.textContent = "Last Known Orbital Parameters";
+                        descEl.textContent = "Historical data from final TLE before reentry";
+                    } else {
+                        titleEl.textContent = "Orbital Parameters";
+                        descEl.textContent = "Current satellite orbital characteristics";
+                    }
+                }
+
+                document.getElementById('orbitalParams').innerHTML = `
+                    <div class="metric-box">
+                        <div class="metric-label">${data.is_decayed ? "Final Perigee" : "Perigee Altitude"}</div>
+                        <div class="metric-value">${params.altitude_perigee_km}</div>
+                        <div class="metric-unit">km</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">${data.is_decayed ? "Final Apogee" : "Apogee Altitude"}</div>
+                        <div class="metric-value">${params.altitude_apogee_km}</div>
+                        <div class="metric-unit">km</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Inclination</div>
+                        <div class="metric-value">${params.inclination_deg.toFixed(2)}°</div>
+                        <div class="metric-unit">degrees</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Eccentricity</div>
+                        <div class="metric-value">${params.eccentricity.toFixed(4)}</div>
+                        <div class="metric-unit">value</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">Ballistic Coefficient</div>
+                        <div class="metric-value">${params.bc_m2kg.toFixed(4)}</div>
+                        <div class="metric-unit">m²/kg</div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label">
+                            <i class="fas fa-sun"></i>
+                            Solar Flux (F10.7)
+                            ${!data.is_decayed ? '<span class="live-indicator">● LIVE</span>' : ''}
+                        </div>
+                        <div class="metric-value">${params.f107_sfu}</div>
+                        <div class="metric-unit">SFU</div>
+                    </div>
+                `;
+            } else {
+                document.getElementById('orbitalParams').innerHTML = `
+                    <div class="metric-box metric-box-full-width">
+                        <i class="fas fa-info-circle info-icon-large"></i>
+                        <p>Orbital parameters are not available for this object because it has already decayed.</p>
+                    </div>
+                `;
+            }
+
+            // Charts
+            if (data.decay_trajectory && data.predictions && !data.is_decayed) {
+                plotTrajectory(data.decay_trajectory, data.predictions.hybrid_days);
+                plotDecayRate(data.decay_trajectory, data.predictions.hybrid_days);
+                document.getElementById('chartsContainer').classList.remove('hidden');
+            } else if (data.is_decayed) {
+                // Hide charts for decayed satellites
+                document.getElementById('chartsContainer').classList.add('hidden');
+            }
+
+            // Multi-source validation
+            if (data.satellite.norad_id) {
+                fetchMultiSourceValidation(data.satellite.norad_id);
+            }
+
+            // Scroll to results
+            document.querySelector('.main-layout').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Fetch multi-source validation
+        async function fetchMultiSourceValidation(noradId) {
+            try {
+                const response = await fetch(`${API_URL}/api/multi-source-validation?norad_id=${noradId}`);
+                const data = await response.json();
+                
+                if (!data || !data.sources) return;
+                
+                document.getElementById('multiSourceSection').classList.remove('hidden');
+                
+                let html = '<div class="metrics-grid">';
+                
+                if (data.sources.spacetrack) {
+                    const st = data.sources.spacetrack;
+                    html += `
+                        <div class="metric-box">
+                            <div class="metric-label">
+                                <i class="fas fa-flag-usa"></i> Space-Track.org
+                            </div>
+                            <div class="metric-value metric-value-medium">
+                                ${st.available ? '✅ Active' : '❌ Offline'}
+                            </div>
+                            <div class="metric-unit">${st.status || 'Unknown'}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.sources.esa_discos) {
+                    const esa = data.sources.esa_discos;
+                    html += `
+                        <div class="metric-box">
+                            <div class="metric-label">
+                                <i class="fas fa-globe-europe"></i> ESA DISCOS
+                            </div>
+                            <div class="metric-value metric-value-medium">
+                                ${esa.available ? '✅ Active' : '❌ Offline'}
+                            </div>
+                            <div class="metric-unit">${esa.status || esa.error || 'Unknown'}</div>
+                        </div>
+                    `;
+                }
+                
+                html += '</div>';
+                document.getElementById('multiSourceComparison').innerHTML = html;
+            } catch (error) {
+                console.error('Failed to fetch multi-source validation:', error);
+            }
+        }
+
+        // Plot trajectory chart with reentry marker
+        function plotTrajectory(trajectory, lifetimeDays) {
+            const trace = {
+                x: trajectory.map(p => p.days),
+                y: trajectory.map(p => p.altitude_km),
+                type: 'scatter',
+                mode: 'lines',
+                line: { color: '#3B82F6', width: 3 },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(59, 130, 246, 0.1)',
+                name: 'Altitude Decay',
+                hovertemplate: 'Day %{x:.1f}<br>Altitude: %{y:.1f} km<extra></extra>'
+            };
+
+            const layout = {
+                paper_bgcolor: 'rgba(255,255,255,0)',
+                plot_bgcolor: 'rgba(241,245,249,0.8)',
+                font: { color: '#1E293B', family: 'Inter' },
+                xaxis: {
+                    title: 'Days from Now',
+                    gridcolor: 'rgba(0,0,0,0.1)',
+                    color: '#475569'
+                },
+                yaxis: {
+                    title: 'Altitude (km)',
+                    gridcolor: 'rgba(0,0,0,0.1)',
+                    color: '#475569'
+                },
+                margin: { l: 60, r: 30, t: 40, b: 60 },
+                showlegend: true,
+                legend: {
+                    x: 0.02,
+                    y: 0.98,
+                    bgcolor: 'rgba(255,255,255,0.9)',
+                    bordercolor: 'rgba(0,0,0,0.1)',
+                    borderwidth: 1,
+                    font: { color: '#1E293B' }
+                },
+                annotations: [{
+                    x: lifetimeDays,
+                    y: 120,
+                    xref: 'x',
+                    yref: 'y',
+                    text: '<b>🌍 REENTRY</b><br>' + lifetimeDays.toFixed(1) + ' days',
+                    showarrow: true,
+                    arrowhead: 2,
+                    arrowsize: 1,
+                    arrowwidth: 2,
+                    arrowcolor: '#EF4444',
+                    ax: 0,
+                    ay: -60,
+                    font: {
+                        size: 13,
+                        color: '#EF4444',
+                        family: 'Inter'
+                    },
+                    bgcolor: 'rgba(239, 68, 68, 0.1)',
+                    bordercolor: '#EF4444',
+                    borderwidth: 1,
+                    borderpad: 6
+                }],
+                shapes: [{
+                    type: 'line',
+                    x0: lifetimeDays,
+                    y0: 0,
+                    x1: lifetimeDays,
+                    y1: 120,
+                    line: {
+                        color: '#EF4444',
+                        width: 3,
+                        dash: 'dash'
+                    }
+                }]
+            };
+
+            Plotly.newPlot('trajectoryChart', [trace], layout, { responsive: true });
+        }
+
+
+
+        // Plot decay rate over time
+        function plotDecayRate(trajectory, lifetimeDays) {
+            // Calculate decay rate (altitude loss per day)
+            const decayRates = [];
+            for (let i = 1; i < trajectory.length; i++) {
+                const deltaAlt = trajectory[i-1].altitude_km - trajectory[i].altitude_km;
+                const deltaDays = trajectory[i].days - trajectory[i-1].days;
+                const rate = deltaAlt / deltaDays;
+                decayRates.push({
+                    day: trajectory[i].days,
+                    altitude: trajectory[i].altitude_km,
+                    rate: rate
+                });
+            }
+
+            const trace = {
+                x: decayRates.map(d => d.day),
+                y: decayRates.map(d => d.rate),
+                type: 'scatter',
+                mode: 'lines',
+                name: 'Decay Rate',
+                line: {
+                    color: '#F59E0B',
+                    width: 3
+                },
+                fill: 'tozeroy',
+                fillcolor: 'rgba(245, 158, 11, 0.1)',
+                hovertemplate: 'Day: %{x:.1f}<br>Decay Rate: %{y:.2f} km/day<br>' +
+                               '<extra></extra>'
+            };
+
+            const layout = {
+                paper_bgcolor: 'rgba(255,255,255,0)',
+                plot_bgcolor: 'rgba(241,245,249,0.8)',
+                font: { color: '#1E293B', family: 'Inter' },
+                xaxis: {
+                    title: 'Days from Epoch',
+                    gridcolor: 'rgba(0,0,0,0.1)',
+                    color: '#475569'
+                },
+                yaxis: {
+                    title: 'Altitude Loss Rate (km/day)',
+                    gridcolor: 'rgba(0,0,0,0.1)',
+                    color: '#475569'
+                },
+                margin: { l: 70, r: 30, t: 40, b: 60 },
+                showlegend: false,
+                shapes: [{
+                    type: 'line',
+                    x0: lifetimeDays,
+                    x1: lifetimeDays,
+                    y0: 0,
+                    y1: 1,
+                    yref: 'paper',
+                    line: {
+                        color: '#EF4444',
+                        width: 2,
+                        dash: 'dash'
+                    }
+                }],
+                annotations: [{
+                    x: lifetimeDays,
+                    y: 1.05,
+                    yref: 'paper',
+                    text: '<b>🌍 Reentry</b>',
+                    showarrow: false,
+                    font: {
+                        size: 11,
+                        color: '#EF4444',
+                        family: 'Inter'
+                    },
+                    bgcolor: 'rgba(239, 68, 68, 0.1)',
+                    bordercolor: '#EF4444',
+                    borderwidth: 1,
+                    borderpad: 4
+                }]
+            };
+
+            Plotly.newPlot('decayRateChart', [trace], layout, { responsive: true });
+        }
+
+
+
+        let orbitInterval;
+
+        function initLiveOrbit(tleLine1, tleLine2, satName) {
+            if (orbitInterval) clearInterval(orbitInterval);
+
+            // Clean TLEs
+            tleLine1 = tleLine1.trim();
+            tleLine2 = tleLine2.trim();
+
+            const satrec = satellite.twoline2satrec(tleLine1, tleLine2);
+            
+            if (!satrec || satrec.error) {
+                console.error("Satellite record error:", satrec ? satrec.error : "Unknown");
+                return;
+            }
+            
+            const now = new Date();
+            
+            // Calculate initial position to avoid (0,0) glitch
+            let initialLon = 0;
+            let initialLat = 0;
+            
+            const initialPosVel = satellite.propagate(satrec, now);
+            if (initialPosVel.position) {
+                const gmst = satellite.gstime(now);
+                const posGd = satellite.eciToGeodetic(initialPosVel.position, gmst);
+                initialLon = satellite.degreesLong(posGd.longitude);
+                initialLat = satellite.degreesLat(posGd.latitude);
+            }
+
+            // Calculate Orbit Path (Ground Track) for next 95 minutes (approx 1 orbit)
+            const pathLons = [];
+            const pathLats = [];
+            
+            // Generate path points
+            for (let i = 0; i < 95; i++) {
+                const t = new Date(now.getTime() + (i * 60000)); // +i minutes
+                const posVel = satellite.propagate(satrec, t);
+                if (posVel.position) {
+                    const gmst = satellite.gstime(t);
+                    const posGd = satellite.eciToGeodetic(posVel.position, gmst);
+                    const lon = satellite.degreesLong(posGd.longitude);
+                    const lat = satellite.degreesLat(posGd.latitude);
+                    pathLons.push(lon);
+                    pathLats.push(lat);
+                }
+            }
+
+            const layout = {
+                margin: { r: 0, t: 0, l: 0, b: 0 },
+                showlegend: true,
+                legend: {
+                    x: 0.02,
+                    y: 0.02,
+                    bgcolor: 'rgba(255,255,255,0.9)',
+                    bordercolor: '#CBD5E1',
+                    borderwidth: 1,
+                    font: { color: '#1E293B', size: 11 }
+                },
+                geo: {
+                    projection: {
+                        type: 'orthographic',
+                        rotation: { lon: -initialLon, lat: 20 },
+                        scale: 1.0
+                    },
+                    showland: true,
+                    landcolor: '#4ADE80',
+                    showocean: true,
+                    oceancolor: '#38BDF8',
+                    showlakes: true,
+                    lakecolor: '#38BDF8',
+                    showcountries: true,
+                    countrycolor: '#166534',
+                    countrywidth: 1,
+                    showcoastlines: true,
+                    coastlinecolor: '#0F766E',
+                    coastlinewidth: 1.5,
+                    showframe: true,
+                    framecolor: '#1E293B',
+                    framewidth: 2,
+                    bgcolor: 'rgba(186, 230, 253, 0.3)',
+                    resolution: 50,
+                    lataxis: { showgrid: true, gridcolor: 'rgba(0,0,0,0.1)' },
+                    lonaxis: { showgrid: true, gridcolor: 'rgba(0,0,0,0.1)' }
+                },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)'
+            };
+
+            Plotly.newPlot('liveOrbitMap', [
+                {
+                    type: 'scattergeo',
+                    mode: 'lines',
+                    lon: pathLons,
+                    lat: pathLats,
+                    line: { color: '#DC2626', width: 3 },
+                    name: 'Orbit Path',
+                    hoverinfo: 'skip'
+                },
+                {
+                    type: 'scattergeo',
+                    mode: 'markers+text',
+                    lon: [initialLon],
+                    lat: [initialLat],
+                    marker: {
+                        size: 18,
+                        color: '#2563EB',
+                        line: { color: '#ffffff', width: 3 },
+                        symbol: 'circle'
+                    },
+                    text: ['🛰️ ' + satName],
+                    textposition: 'top center',
+                    textfont: {
+                        size: 12,
+                        color: '#1E293B',
+                        family: 'Inter, sans-serif'
+                    },
+                    name: satName,
+                    hovertemplate: '<b>' + satName + '</b><br>Lat: %{lat:.2f}°<br>Lon: %{lon:.2f}°<extra></extra>'
+                }
+            ], layout, {displayModeBar: false, responsive: true});
+
+            function updatePosition() {
+                const now = new Date();
+                const positionAndVelocity = satellite.propagate(satrec, now);
+                const positionEci = positionAndVelocity.position;
+                const velocityEci = positionAndVelocity.velocity;
+
+                if (!positionEci || !velocityEci) return;
+
+                const gmst = satellite.gstime(now);
+                const positionGd = satellite.eciToGeodetic(positionEci, gmst);
+                
+                const longitude = satellite.degreesLong(positionGd.longitude);
+                const latitude = satellite.degreesLat(positionGd.latitude);
+                const height = positionGd.height;
+                
+                const velocity = Math.sqrt(
+                    velocityEci.x * velocityEci.x + 
+                    velocityEci.y * velocityEci.y + 
+                    velocityEci.z * velocityEci.z
+                );
+
+                // Update HUD
+                const altEl = document.getElementById('hudAlt');
+                const velEl = document.getElementById('hudVel');
+                
+                if (altEl) altEl.textContent = height.toFixed(1) + ' km';
+                if (velEl) velEl.textContent = velocity.toFixed(2) + ' km/s';
+
+                // Update Map
+                // Use Plotly.animate for smooth transitions
+                Plotly.animate('liveOrbitMap', {
+                    data: [
+                        { lon: pathLons, lat: pathLats }, // Trace 0: Path
+                        { lon: [longitude], lat: [latitude] } // Trace 1: Satellite
+                    ],
+                    layout: {
+                        geo: {
+                            projection: {
+                                rotation: { lon: -longitude, lat: 20 } 
+                            }
+                        }
+                    }
+                }, {
+                    transition: { duration: 500, easing: 'linear' },
+                    frame: { duration: 500, redraw: false }
+                });
+            }
+
+            orbitInterval = setInterval(updatePosition, 1000);
+            // Don't call updatePosition immediately here to avoid double-render, 
+            // we already set initial position in newPlot
+        }
+
+        // Utility functions
+        function showLoading() {
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('loading').classList.remove('hidden');
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('error').classList.remove('hidden');
+            document.getElementById('emptyState').classList.remove('hidden');
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('results').classList.add('hidden');
+        }
+
+        function hideError() {
+            document.getElementById('error').classList.add('hidden');
+        }
+
+        // Clear button
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            document.getElementById('noradId').value = '';
+            document.getElementById('tleLine1').value = '';
+            document.getElementById('tleLine2').value = '';
+            hideError();
+            document.getElementById('emptyState').classList.remove('hidden');
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('chartsContainer').classList.add('hidden');
+        });
+
+        // Recent Reentries button
+        document.getElementById('recentReentriesBtn').addEventListener('click', () => {
+            window.location.href = '/recent-decays';
+        });
+
+        // Initialize
+        checkValidationSources();
+        loadExamples();
+    </script>
+</body>
+</html>

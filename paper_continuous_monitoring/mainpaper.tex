@@ -1,0 +1,601 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% Packages
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{siunitx}
+\usepackage{algorithm}
+
+% Hyperref setup for IEEE format
+\hypersetup{
+    colorlinks=false,
+    pdfborder={0 0 0},
+    pdftitle={HOPS: Hybrid Orbital Prediction System for Continuous Lifetime Monitoring},
+    pdfauthor={Nandini Prasad K S, Ravindranath Tagore, Pushpa Shankar Shetty},
+    bookmarks=true,
+}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+    
+\begin{document}
+
+\title{HOPS: Hybrid Orbital Prediction System for Continuous Lifetime Monitoring of Tracked LEO Objects}
+
+\author{\IEEEauthorblockN{\textsuperscript{} Nandini Prasad K S}
+\IEEEauthorblockA{\textit{Department of Information Science and Engineering} \\
+\textit{Dayananda Sagar Academy of Technology and Management}\\
+Bangalore, India \\
+hodise@dsatm.edu.in}
+\and
+\IEEEauthorblockN{\textsuperscript{} Ravindranath Tagore}
+\IEEEauthorblockA{\textit{Department of Information Science and Engineering} \\
+\textit{Dayananda Sagar Academy of Technology and Management}\\
+Bangalore, India \\
+rtravindra10@gmail.com}
+\and
+\IEEEauthorblockN{\textsuperscript{} Pushpa Shankar Shetty}
+\IEEEauthorblockA{\textit{Department of Information Science and Engineering} \\
+\textit{Dayananda Sagar Academy of Technology and Management}\\
+Bangalore, India \\
+pushpashetty309@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+The spread of satellites at the low-Earth orbit has posed some serious challenges, which the space traffic management must face and in the process, an effective forecast of the time when object will fall into the atmosphere of the earth must be done. Systematic biases in current physics-based atmospheric models contain lifetime prediction errors that are more than 1000 days long. Current machine learning methods do not provide credible uncertainty measurements, which are needed to operate safely. HOPS (Hybrid Orbital Prediction System) is introduced, which is a hybrid of physics-based modeling of thermospheric density and machine learning-based residual correction, specifically designed to be used in the continuous tracking of satellites in orbit. The system incorporates Split Conformal Prediction as a distribution-free method of computing uncertainty intervals no longer requires the use of the Gaussian model. In-sample (within the same satellite, time separation) and out-of-sample (Leave-One-Satellite-Out) performance are assessed. The results of validation on 32,413 observations in 6 satellites where reentry dates were confirmed prove that HOPS has 99.5\% decrease of Mean Absolute Error (2433 days to 11.65 days) of continuously monitored satellites. But, Leave-One-Satellite-Out cross-validation demonstrates poor extrapolation to unseen satellites, with the 11.7 percent (between 2445 and 2159 days MAE) improvement (2445 to 2159 days). Conformal prediction framework empirical coverage is 94.0\% at the 95\% target level. The hybrid scheme proves that predictions of continuously monitored assets significantly increase through satellite-specific learning. Through the operational web system, the satellite operators can have an instantaneous deployment. On newly identified objects, which have no TLE history, the performance is physics-like.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Orbital lifetime prediction, Low Earth Orbit (LEO), Hybrid physics-machine learning, Conformal prediction, Uncertainty quantification
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Low Earth Orbit (LEO) space has become a very congested space where there are more than 10,000 operational satellites and millions of debris fragments\cite{kessler1978collision, lawrence2022space}. To avoid collisions and space sustainability, orbital lifetime must be predicted accurately. The space debris of 38 Starlink satellites in a geomagnetic storm in 2022 also emphasized the severe shortcomings of the existing prediction resources \cite{dyreby2025analyzing}.
+
+Physics models, like NRLMSISE-00\cite{picone2002nrlmsise} and JB2008 \cite{bowman2008jb2008} determine density in the thermosphere based on solar and geomagnetic indexes; however fail to provide systematic biases of Mean Absolute Error (MAE) of over 1000 days \cite{emmert2015thermosphere}. More recent machine learning methods \cite{caldas2024precise, murphy2024understanding} are better predictors but do not have reliable uncertainty measurement needed in safety-related tasks.
+
+The main question that is answered is as follows: Can we obtain both high accuracy and statistically rigorous uncertainty bounds when predicting orbital lifetime of continuously monitored satellites? The reason is the practical nature of the business where satellite operators pursue particular assets during their mission timeframe where they use years of history data.
+
+\subsection{Contributions}
+
+HOPS (Hybrid Orbital Prediction System) is introduced with the following contributions:
+
+\begin{enumerate}
+    \item \textbf{Hybrid Architecture:} Hybrid design of the JB2008 physics and Random Forest residual learning produces a 99.5\% MAE reduction in continuously tracked satellites.
+    
+    \item \textbf{Conformal Uncertainty:} Split Conformal Prediction \cite{angelopoulos2021gentle} applied first to orbital lifetime estimation has shown results on distribution-free prediction intervals with 94.0\% coverage.
+    
+    \item \textbf{Rigorous Validation:} Temporal (in-sample) as well as Leave-One-Satellite-Out (out-of-sample) validation brings out the strengths and weaknesses of the model.
+    
+    \item \textbf{Operational System:}An operational web API, having real-time integration of space weather of NOAA, is put in place.
+\end{enumerate}
+
+\section{Literature Review}
+
+\subsection{Atmospheric Density Models based on physics}
+
+Development of thermospheric density modeling has gone through generations. The dependence on solar activity was introduced in MSIS family \cite{picone2002nrlmsise} in the form of F10.7 and Ap modeling of geomagnetic storm. JB2008 model \cite{bowman2008jb2008} is the most up-to-date state-of-the-art and it presents new solar indices (MgII, S10.7) and better geomagnetic formulations using Dst. According to the review by Emmert \cite{emmert2015thermosphere} typical density errors of JB2008 are recorded to be 15-25\%, which would translate into errors of lifetime prediction (in multi-years). Other models are DTM-2013  \cite{bruinsma2015dtm} and HASDM \cite{storz2005hasdm}.
+
+\subsection{Machine Learning in Orbital Prediction}
+
+Caldas and Soares \cite{caldas2024precise} have shown that LSTM networks that receive space weather as inputs enhance better prediction of orbits. Murphy et al. \cite{murphy2024understanding} used Random Forests on storm-time thermospheric density, and found it better in the duration of the storm geomagnetic events. Bard et al. \cite{bard2025elucidating} proposed explainability of atmospheric models using SHAP. Neural ODEs \cite{izzo2024thermonet}  offer
+alternatives to VLEO simulations which are differentiable but demanding many computational resources.
+
+Physics-informed machine learning \cite{karniadakis2021physics} incorporates both domain and data-driven learning and improves performance and interpretability. Nonetheless, currently, hybrid solutions in astrodynamics \cite{sanjuan2016hybrid} do not undergo rigorous quantification of uncertainty.
+
+\subsection{Quantification of Uncertainty.}
+
+Classical astrodynamics uses polynomial chaos expansions for uncertainty propagation \cite{jones2013collision}, which provides non-Gaussian uncertainty quantification. Parametric error distributions for uncertainty estimates, such as reduced-order thermospheric models \cite{mehta2018thermospheric} and Bayesian neural networks \cite{daniell2023probabilistic} can be used.
+
+The distribution-free prediction intervals of conformal prediction \cite{vovk2005algorithmic, angelopoulos2021gentle, lei2018distribution} have coverage guarantees on finite samples.
+The major properties are as follows: no distributional assumptions, sample-bounded validity, model-free applicability, and computational efficiency. Although they have these benefits, conformal prediction has not been used previously in estimation of orbital lifetime before this research.
+
+\subsection{Research Gaps}
+
+Table~\ref{tab:gap_analysis} summarizes gaps in existing approaches:
+
+\begin{table}[h]
+\centering
+\caption{Gap Analysis: Existing Methods vs. Requirements}
+\label{tab:gap_analysis}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Requirement} & \textbf{Physics} & \textbf{ML-only} & \textbf{Hybrid} & \textbf{HOPS} \\
+\midrule
+High accuracy & \texttimes & \checkmark & \checkmark & \checkmark \\
+Distribution-free UQ & N/A & \texttimes & \texttimes & \checkmark \\
+Physical interpretability & \checkmark & \texttimes & Partial & \checkmark \\
+Real-time capability & \checkmark & \checkmark & Varies & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent In the table, it is emphasized that physics-based approaches provide interpretability, but no quantification of uncertainty, whereas ML-only ones provide strong accuracy, but do not.
+HOPS is the only one that meets all four conditions by incorporating the physics baselines along with learnt corrections and conformal prediction.
+
+\section{Methodology}
+
+\subsection{System Architecture Overview}
+
+Fig.~\ref{fig:architecture} gives the whole system architecture of HOPS and indicates data flow between raw data and prediction and measurability of uncertainty.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{figures/fig1_system_architecture.png}
+\caption{The hybrid model is a frontier methodology integrating the JB2008 physics projections with the Random Forest residual learning listed determined by means of the Split Conformal Prediction of the uncertainty measures.}
+\label{fig:architecture}
+\end{figure}
+
+\noindent The architecture draws TLE orbital elements and space weather indices in two parallel directions a physics based one JB2008 lifetime estimator and trained ML residual corrector. The saddling is done to the products and the products are enclosed using conformal prediction intervals.
+
+The steps of working of the system are three:
+
+\begin{enumerate}
+    \item \textbf{Data Ingestion:} Space-Track.org Telemetry in TLE format undergoes processing to receive orbital elements and NOAA SWPC gives up-to-date and future index of space weather (F10.7, Ap).
+    
+    \item \textbf{Hybrid Prediction:} The JB2008 physics model presupposes a baselines lifetime prediction and it is improved with the help of trained random forest residual model.
+    
+    \item \textbf{Uncertainty Quantification:} Split Conformal Prediction: This is a technique to obtain prediction intervals that depend on held out calibration data in a manner that provides coverage guarantees which are distribution free.
+\end{enumerate}
+
+Fig.~\ref{fig:workflow} The repetition of the workflow of continuous monitoring shown in Fig. 2 is predicted each time a new TLE observation is made arrive.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{figures/fig2_continuous_monitoring.png}
+\caption{Continuous monitoring workflow. As TLE observations accumulate, predictions converge toward ground truth with shrinking uncertainty intervals.}
+\label{fig:workflow}
+\end{figure}
+
+\noindent 
+When TLE is found, an update of the prediction are generated. The range of uncertainty of the prediction before the commencement of a period of time is also very large due to the sparse data, and its later broadcasts are more precise in this way due to the possibility of invoking earlier patterns in individual satellites which are more important in the prediction ranges.
+
+\subsection{Problem Formulation}
+
+Let $\mathbf{x}_t \in \mathbb{R}^{14}$ represent the feature vector at time $t$, containing:
+\begin{itemize}
+    \item \textbf{Orbital elements:} Semi-major axis $a$, eccentricity $e$, inclination $i$, RAAN $\Omega$, argument of perigee $\omega$, mean anomaly $M$
+    \item \textbf{Derived quantities:} Perigee altitude, apogee altitude, orbital period, mean motion derivative $\dot{n}$
+    \item \textbf{Drag parameters:} BSTAR coefficient, corrected ballistic coefficient $BC$
+    \item \textbf{Space weather:} F10.7 solar flux (SFU), Ap geomagnetic index
+\end{itemize}
+
+For a tracked satellite with confirmed reentry date $T_{\text{reentry}}$, the target variable is:
+\begin{equation}
+y = T_{\text{reentry}} - T_{\text{epoch}}
+\end{equation}
+where $T_{\text{epoch}}$ is the TLE observation time. Our goal is to predict $\hat{y}$ with associated uncertainty interval $[\hat{y} - \hat{q}, \hat{y} + \hat{q}]$.
+
+\subsection{Hybrid Architecture}
+
+HOPS decomposes the prediction as:
+\begin{equation}
+\hat{y}_{\text{hybrid}}(\mathbf{x}) = \hat{y}_{\text{physics}}(\mathbf{x}) + f_{\text{ML}}(\mathbf{x})
+\label{eq:hybrid}
+\end{equation}
+where $\hat{y}_{\text{physics}}$ is the JB2008-based analytical prediction and $f_{\text{ML}}: \mathbb{R}^{14} \rightarrow \mathbb{R}$ is a learned residual corrector.
+
+\subsubsection{Physics Component: JB2008 Orbital Decay}
+
+The JB2008 model computes thermospheric density $\rho$ as:
+\begin{equation}
+\rho(h, T, \text{F10.7}, \text{Ap}) = \rho_0(h) \cdot \Phi_{\text{solar}}(\text{F10.7}) \cdot \Phi_{\text{geo}}(\text{Ap})
+\end{equation}
+where $h$ is altitude, $T$ is exospheric temperature, and $\Phi_{\text{solar}}, \Phi_{\text{geo}}$ are correction factors for solar and geomagnetic activity.
+
+Orbital lifetime is estimated by integrating the drag equation:
+\begin{equation}
+\frac{da}{dt} = -\frac{C_D A}{2m} \rho(a) \sqrt{\mu a}
+\end{equation}
+where $C_D A / m$ is the ballistic coefficient (derived from BSTAR via empirical calibration), and $\mu$ is Earth's gravitational parameter.
+
+For long-duration predictions spanning more than 60 days, numerical integration with NOAA's 11-year solar cycle forecast accounts for F10.7 evolution over the prediction horizon.
+
+\subsubsection{Machine Learning Component: Residual Learning}
+
+A Random Forest Regressor \cite{breiman2001random} with 100 trees is trained to predict the residual error:
+\begin{equation}
+f_{\text{ML}}(\mathbf{x}) = y - \hat{y}_{\text{physics}}(\mathbf{x})
+\end{equation}
+
+Random Forest was selected for several reasons:
+\begin{itemize}
+    \item \textbf{Interpretability:} Feature importance analysis reveals the physical drivers of prediction errors.
+    \item \textbf{Robustness:} Ensemble averaging across 100 trees reduces the risk of overfitting.
+    \item \textbf{Efficiency:} Fast inference times enable real-time applications.
+    \item \textbf{Prior success:} Random Forests have been validated for atmospheric density modeling in prior work \cite{bard2025elucidating, murphy2024understanding}.
+\end{itemize}
+
+Features are standardized via z-score normalization before training.
+
+\subsection{Conformal Prediction Framework}
+
+To provide valid uncertainty intervals without distributional assumptions, Split Conformal Prediction \cite{lei2018distribution, angelopoulos2021gentle} is implemented.
+
+\subsubsection{Data Splitting}
+The dataset is partitioned chronologically (to respect temporal ordering):
+\begin{itemize}
+    \item Training set (80\%): $\mathcal{D}_{\text{train}} = \{(\mathbf{x}_i, y_i)\}_{i=1}^{n_{\text{train}}}$
+    \item Calibration set (10\%): $\mathcal{D}_{\text{cal}} = \{(\mathbf{x}_j, y_j)\}_{j=1}^{n_{\text{cal}}}$
+    \item Test set (10\%): $\mathcal{D}_{\text{test}} = \{(\mathbf{x}_k, y_k)\}_{k=1}^{n_{\text{test}}}$
+\end{itemize}
+
+\subsubsection{Calibration Procedure}
+After training $f_{\text{ML}}$ on $\mathcal{D}_{\text{train}}$, we compute non-conformity scores on $\mathcal{D}_{\text{cal}}$:
+\begin{equation}
+S_j = |y_j - \hat{y}_{\text{hybrid}}(\mathbf{x}_j)|, \quad j = 1, \ldots, n_{\text{cal}}
+\end{equation}
+
+For target coverage $1-\alpha$ (e.g., 95\%), the quantile threshold is:
+\begin{equation}
+\hat{q} = \text{Quantile}\left(\{S_j\}_{j=1}^{n_{\text{cal}}}, \frac{\lceil (n_{\text{cal}}+1)(1-\alpha) \rceil}{n_{\text{cal}}}\right)
+\end{equation}
+
+\subsubsection{Prediction Intervals}
+For a new observation $\mathbf{x}_{\text{new}}$, the prediction interval is:
+\begin{equation}
+C(\mathbf{x}_{\text{new}}) = \left[\hat{y}_{\text{hybrid}}(\mathbf{x}_{\text{new}}) - \hat{q}, \hat{y}_{\text{hybrid}}(\mathbf{x}_{\text{new}}) + \hat{q}\right]
+\end{equation}
+
+This interval is guaranteed to contain the true value with probability $\geq 1-\alpha$ under the assumption of exchangeable (or nearly exchangeable) data \cite{vovk2005algorithmic}.
+
+\subsection{Dataset Construction}
+
+The data set consists of \textbf{32,413 valid TLE records}  of 6 satellites whose atmospheric reentry dates were established which are presented in Table~\ref{tab:satellites}.  Each target value (days to reentry) has been calculated using known instances of reentry date cross-checked with NASA archives and the CelesTrak SATCAT decay data
+
+\begin{table}[h]
+\centering
+\caption{Tracked Satellites in Dataset}
+\label{tab:satellites}
+\begin{tabular}{llcc}
+\toprule
+\textbf{Satellite} & \textbf{NORAD ID} & \textbf{TLE Records} & \textbf{Reentry Date} \\
+\midrule
+UARS & 20625 & 9,590 & 2011-09-24 \\
+ROSAT & 21088 & 9,701 & 2011-10-23 \\
+TIANGONG-1 & 37820 & 7,212 & 2018-04-02 \\
+TIANGONG-2 & 41765 & 3,106 & 2019-07-19 \\
+COMPTON GRO & 23560 & 2,587 & 2000-06-04 \\
+PHOBOS-GRUNT & 37362 & 217 & 2012-01-15 \\
+\midrule
+\textbf{Total} & & \textbf{32,413} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent The dataset is 20 years  (2000--2019)  long and consists of satellites of different sizes, orbits, and the number of TLE records recorded. The training samples of UARS and ROSAT are the highest and the problem with Phobos-Grunt is the 217 records which pose a difficult learning sample because of a short orbital period of 65 days.
+
+\noindent\textit{Selection Criteria:} Satellites were filtered by (1) confirmed atmospheric reentry dates that had been verified by NASA archives and CelesTrak SATCAT records, (2) entire TLE history as reported by Space-Track.org and finally (3) reported natural orbital decay. The debris of collision incidents (Iridium-33, Cosmos-2251) and anti-satellite activities (Fengyun-1C) was also not entities because their fragmentation debris is still orbiting. Unresponsive satellites that have not reentered yet (DERelict satellite Derelict satellites DK-1, ADEOS-2) were not counted as well..
+
+Data sources include:
+\begin{itemize}
+    \item \textbf{Space-Track.org:} This is the case with Space-Track.org: Historical TLE archives with a REST API, where sets of GP (General Perturbations) elements of tracked objects can be found as well  \cite{spacetrack2024api}
+    \item \textbf{CelesTrak SATCAT:} List of Satellites with known dates of decays in ISO 8601 form, as maintained by Dr. T.S. Kelso \cite{kelso2024celestrak}
+    \item \textbf{NOAA SWPC:} Historical and forecasted F10.7 solar radio flux and Ap geomagnetic indices data of the Space Weather Prediction Center \cite{noaaswpc2024}
+\end{itemize}
+
+\section{Experimental Results}
+
+\subsection{Continuous Monitoring Performance (In-Sample)}
+
+Table \ref{tab:main_results} compares performance in the case of temporal splitting the performance scenario in which future TLEs are estimated given past observations of the \textit{same satellite}. This is the use case of the continuous monitoring.
+
+\begin{table}[h]
+\centering
+\caption{Continuous Monitoring Performance (Temporal Split, Same Satellites)}
+\label{tab:main_results}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{MAE (days)} & \textbf{RMSE (days)} & \textbf{R$^2$} \\
+\midrule
+Physics Only (JB2008) & 2433.23 & 2891.47 & -0.42 \\
+ML Only (RF) & 12.18 & 19.34 & 0.9991 \\
+\textbf{HOPS} & \textbf{11.65} & \textbf{18.72} & \textbf{0.9995} \\
+\midrule
+\textbf{Improvement} & \textbf{99.5\%} & \textbf{99.4\%} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent The physics only baseline generates errors of over 6 years average, whereas simple ML only and hybrid methods generate errors of around 12 days. The hybrid model is a bit more effective than ML-only because of physics-informed regularization. The physics-only negative R$^2$ is a sign of lower predictions than the average basis.
+
+\subsection{Generalization Performance (Leave-One-Satellite-Out)}
+
+We are aiming to evaluate the generalization to \textit{unseen} satellites and therefore, we do the Leave-One-Satellite-Out (LOSO) cross-validation: we train on 5 satellites and test on 1 held-out and completely held-out satellite. Table \ref{tab:loso_results} shows that there is a big disparity.
+
+\begin{table}[h]
+\centering
+\caption{LOSO Cross-Validation (True Generalization to Unseen Satellites)}
+\label{tab:loso_results}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Test Satellite} & \textbf{TLE Records} & \textbf{Physics MAE} & \textbf{Hybrid MAE} & \textbf{Improv.} \\
+\midrule
+UARS & 9,590 & 3,391 & 2,982 & +12.0\% \\
+ROSAT & 9,701 & 3,488 & 3,248 & +6.9\% \\
+Compton GRO & 2,587 & 975 & 487 & +50.0\% \\
+Phobos-Grunt & 217 & 33 & 994 & -2951\% \\
+Tiangong-1 & 7,212 & 1,219 & 810 & +33.5\% \\
+Tiangong-2 & 3,106 & 502 & 817 & -62.9\% \\
+\midrule
+\textbf{Weighted Avg} & 32,413 & 2,445 & 2,159 & \textbf{+11.7\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent Variable generalization across satellites is found in LOSO validation. The similar orbital characteristics of training satellites improves Compton GRO by 50\% in terms of performance. The performance of Phobos-Grunt and Tiangong-2 is worse since the learned corrections in other satellites bring in negative biases on the objects with different ballistic characteristics.
+
+\subsection{Per-Satellite Performance}
+
+Fig.~\ref{fig:per_satellite} shows the performance breakdown by satellite. All satellites with adequate training information, i.e. of more than 1000 records of TLE have an improvement rate of above 98\% on average.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{figures/fig3_per_satellite_performance.png}
+\caption{Per-satellite MAE comparison and improvement rate. Objects with more accumulated TLE data show better hybrid performance.}
+\label{fig:per_satellite}
+\end{figure}
+
+\noindent The bar chart shows a good relationship between the number of records TLE and prediction improvement. Satellites containing over 2,000 records (UARS, ROSAT, Tiangong-1) obtain better rates of enhancement (more than 98\%), whereas phobos-grunt containing only 217 records has the lowest enhancement rate.
+
+\subsection{Uncertainty Calibration}
+
+Fig.~\ref{fig:conformal} illustrates an almost perfect conformal prediction interval calibration on our part. Empirically, empirical coverage amounts to 94.0\% at 95\% target and has interval width $\hat{q} = 45.65$ days.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\textwidth]{figures/fig4_conformal_calibration.png}
+\caption{Conformal calibration curve (left) and interval widths (right). Empirical coverage matches target across all significance levels.}
+\label{fig:conformal}
+\end{figure}
+
+\noindent Empirical coverage is plotted on the calibration curve running along the target coverage line (dashed diagonal). On the measurement level 95\% target, the coverage of 94.0\% is within the projected statistical margin. This interval range of 45.65 days gives operationally handy bounds on mission planning.
+
+\subsection{Solar Cycle Robustness}
+
+One of the major strong points of HOPS is the ability to cope with both ends of the solar activity. Table \ref{tab:solar} breaks down performance according to F10.7 regime.
+
+
+\begin{table}[h]
+\centering
+\caption{Performance by Solar Activity Regime}
+\label{tab:solar}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Regime (F10.7)} & \textbf{Physics MAE} & \textbf{Hybrid MAE} & \textbf{Improv.} \\
+\midrule
+Low ($<$100 SFU) & 1461.54 & 1.72 & 99.9\% \\
+Moderate (100-150) & 1621.44 & 10.65 & 99.3\% \\
+High (150-200) & 1994.47 & 12.62 & 99.4\% \\
+Extreme ($>$200) & 2319.46 & 12.62 & 99.5\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent The model errors of physics models are aggravated with the solar activity caused by the intricate expansion of the thermosphere and density fluctuations. These errors that are relatively similar under all regimes with the hybrid model prove that the ML component is effective in learning the solar-driven corrections which are not well represented in the physics model.
+
+\subsection{Case Study: TIANGONG-1}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.48\textwidth]{figures/fig7_case_study_tiangong1.png}
+\caption{TIANGONG-1 case study showing altitude decay (top) and prediction convergence (bottom) over the 2-year monitoring period.}
+\label{fig:tiangong}
+\end{figure}
+
+\noindent The top panel shows exponential altitude decay from 350 km to reentry. The bottom panel demonstrates prediction error reduction from over 100 days (2 years before reentry) to under 10 days (final 60 days). Shaded regions represent 95\% conformal prediction intervals, which appropriately narrow as reentry approaches and prediction uncertainty decreases.
+
+\section{Discussion}
+
+\subsection{Why Continuous Monitoring Succeeds While Generalization Fails}
+
+HOPS illustrates one essential point: \textit{it is much easier to predict the behavior of the same satellite than the behavior of random satellites}. The model acquires the following patterns of satellites:
+\begin{itemize}
+    \item Time-invarient object-specific biases in the physics model.
+    \item Characteristic atmospheric response is that which is associated with ballistic properties, but which are not explicitly mentioned in TLE data.
+    \item Temporal variations in the orbital decay rate which are specific to each object.
+\end{itemize}
+
+However, LOSO validation shows that these acquired patterns are \textit{satellite-specific} and are not applicable to invisible objects. The model simply does a complex interpolation between the trajectories of every satellite instead of generalizable corrections of physics.
+
+\textbf{Practical Implications:}
+\begin{itemize}
+    \item \textbf{Satellite operators keeping track of their fleet:} These users should have almost perfect predictions that improve by 99.5\% to physics baselines.
+    \item \textbf{Third-party agencies tracking new debris:} These users should expect modest improvement of approximately 12\% or possible degradation in some cases.
+    \item \textbf{Newly observed objects:} In the case of objects with no history of TLE, the model drifts back to physics-only performance.
+\end{itemize}
+
+\subsection{Operational Deployment}
+
+HOPS combines real-time information of several sources:
+\begin{itemize}
+    \item \textbf{Space-Track.org:} The system retrieves daily TLE updates of all objects under track.
+    \item \textbf{NOAA SWPC:} F10.7 solar flux and Ap geomagnetic index hourly observations are added.
+    \item \textbf{NOAA Solar Cycle Forecast:} Long term predictions are based on the 11 year F10.7 forecast.
+\end{itemize}
+
+The web API provides the following capabilities:
+\begin{itemize}
+    \item Conformal prediction intervals with point predictions.
+    \item Interactive visualization of orbital decay trajectories.
+    \item Fleet management prediction in batches.
+    \item RESTful interface to interface with other systems.
+\end{itemize}
+
+\subsection{Limitations and Future Work}
+
+\subsubsection{Limited Generalization}
+LOSO validation demonstrates that the 99.5\% dramatic improvement of the model is particular to the view of satellites in the course of training. There is only 11.7\% improvement in the true out of sample performance and some satellites exhibit poorer performance than physics only baselines. This is the main weakness of the existing strategy that needs to be filled in the future work.
+
+\subsubsection{Small Satellite Sample}
+The validation is done by the use of only six satellites that are certain to have reentries. The generalization of the model could be enhanced by expanding the model to include over 50 reentry events due to ESA DISCOS to expose the model to a wider range of satellite characteristics.
+
+\subsubsection{Cold Start Problem}
+In the case of new tracked objects with a small TLE history, the hybrid model switches to physics only performance. Several methods can be used to deal with this limitation in future work:
+
+\begin{itemize}
+    \item \textbf{Meta-learning:} Develop models that can adapt quickly to new satellites with few observations.
+    \item \textbf{Transfer learning:} Pre-train on a large corpus of satellites and fine-tune on the target object.
+    \item \textbf{Satellite class features:} Add physical features of mass, shape, area to mass ratio, etc. as an input feature.
+\end{itemize}
+
+\subsubsection{Concept Drift}
+Orbital motion varies with the solar cycles as the thermospheric conditions vary. The model was trained with data over Solar Cycles 23 and 24, and can potentially need retraining with the Solar Cycle 25. To ensure accuracy of prediction in the long run, we suggest that operational systems be retrained at least once a phase transition of solar cycle occurs (which is about 2 to 3 years).
+\subsection{Comparison to State-of-the-Art}
+
+\begin{table}[h]
+\centering
+\caption{Comparison with Related Methods}
+\label{tab:comparison}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{Accuracy} & \textbf{UQ} & \textbf{Physics} & \textbf{Real-time} \\
+\midrule
+JB2008 \cite{bowman2008jb2008} & Low & None & Full & Yes \\
+LSTM \cite{caldas2024precise} & High & Gaussian & None & Yes \\
+NeuralODE \cite{izzo2024thermonet} & High & None & Learned & No \\
+HASDM \cite{storz2005hasdm} & Medium & None & Full & No \\
+\textbf{HOPS} & \textbf{High} & \textbf{Conformal} & \textbf{Full} & \textbf{Yes} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent The combination of all four desirable properties is possible only by HOPS. JB2008 and HASDM are based on physics grounding but with no quantification of accuracy and uncertainty. LSTM has high accuracy and makes the assumption of Gaussian errors. NeuralODE is an implicit physics learner which demands offline computation. HOPS is the only distribution-free uncertainty bound that is able to give real-time bounds.
+
+
+\section{Conclusion}
+
+HOPS (Hybrid Orbital Prediction System) is proposed as a physics machine learning system, which is to operate on the continuous orbital lifetime control. The most significant results are the following:
+
+\begin{itemize}
+    \item \textbf{For continuously monitored satellites:} In case of continuously monitored satellites: 99.5\% MAE is reduced (2433 to 11.65 days) which proves that satellite-specific learning is very efficient.
+    
+    \item \textbf{For unseen satellites (LOSO validation):} Only 11.7\% improvement was found and this showed that learned patterns are sensitive to satellites and not applicable generally.
+
+    
+    \item \textbf{Conformal uncertainty:} The system achieves 94.0\% empirical coverage at the 95\% target level, providing distribution-free intervals without Gaussian assumptions.
+    
+    \item \textbf{Operational system:} A live web API with the integration of NOAA space weather data and CelesTrak TLE feeds is put up.
+\end{itemize}
+
+\textbf{Practical Recommendation:}These satellite operators who are monitoring their own fleet must anticipate superb prediction accuracy. In newly discovered objects where TLE history is not known, the model tends to converge towards physics-only behavior and operators are advised to use the uncertainty ranges that are provided. The findings indicate the strength and weaknesses of physics-ML methods. Such techniques are very effective in learning object-specific patterns and must be thoroughly vetted before asserting that they are applicable to unknown objects.
+
+
+The results reveal both the power and limitations of hybrid physics-ML approaches. These methods excel at learning object-specific patterns but require careful validation before claiming general applicability to unseen objects.
+
+\section*{Acknowledgment}
+
+The authors thank NOAA Space Weather Prediction Center for open access to solar flux data, Space-Track.org for TLE archives, and CelesTrak for confirmed reentry records.
+
+\begin{thebibliography}{99}
+
+% 2025 references
+\bibitem{dyreby2025analyzing}
+K.~Dyreby, F.~Caldas, and C.~Soares, ``Analyzing data quality and decay in mega-constellations: A physics-informed machine learning approach,'' \emph{arXiv preprint}, arXiv:2510.11242, 2025. \href{https://arxiv.org/abs/2510.11242}{arXiv:2510.11242}
+
+\bibitem{bard2025elucidating}
+C.~Bard, K.~Murphy, and A.~Halford, ``Elucidating the grey atmosphere: SHAP value analysis of a random forest atmospheric neutral density model,'' \emph{arXiv preprint}, arXiv:2509.26299, 2025. \href{https://arxiv.org/abs/2509.26299}{arXiv:2509.26299}
+
+% 2024 references
+\bibitem{caldas2024precise}
+F.~Caldas and C.~Soares, ``Precise and efficient orbit prediction in LEO with machine learning using exogenous variables,'' \emph{arXiv preprint}, arXiv:2407.11026, 2024. \href{https://arxiv.org/abs/2407.11026}{arXiv:2407.11026}
+
+\bibitem{murphy2024understanding}
+K.~R. Murphy, A.~J. Halford, \emph{et al.}, ``Understanding and modeling the dynamics of storm-time atmospheric neutral density using random forests,'' \emph{arXiv preprint}, arXiv:2407.00137, 2024. \href{https://arxiv.org/abs/2407.00137}{arXiv:2407.00137}
+
+\bibitem{izzo2024thermonet}
+D.~Izzo, G.~Acciarini, and F.~Biscani, ``NeuralODEs for VLEO simulations: Introducing thermoNET for thermosphere modeling,'' \emph{arXiv preprint}, arXiv:2405.19384, 2024. \href{https://arxiv.org/abs/2405.19384}{arXiv:2405.19384}
+
+\bibitem{baruah2024starlink}
+Y.~Baruah, S.~Roy, S.~Sinha, E.~Palmerio, S.~Pal, and D.~Nandy, ``The loss of Starlink satellites in February 2022: How moderate geomagnetic storms can adversely affect assets in low-Earth orbit,'' \emph{Space Weather}, vol.~22, no.~2, e2023SW003716, 2024. \href{https://doi.org/10.1029/2023SW003716}{doi:10.1029/2023SW003716}
+
+\bibitem{spacetrack2024api}
+18th Space Defense Squadron, ``Space-Track.org: Space situational awareness sharing program,'' U.S. Space Force, 2024. Available: \url{https://www.space-track.org}
+
+\bibitem{kelso2024celestrak}
+T.~S. Kelso, ``CelesTrak: NORAD two-line element sets and satellite catalog,'' 2024. Available: \url{https://celestrak.org}
+
+\bibitem{noaaswpc2024}
+NOAA Space Weather Prediction Center, ``Solar cycle progression and space weather data products,'' 2024. Available: \url{https://www.swpc.noaa.gov}
+
+% 2023 references
+\bibitem{daniell2023probabilistic}
+J.~D. Daniell and P.~M. Mehta, ``Probabilistic solar proxy forecasting with neural network ensembles,'' \emph{arXiv preprint}, arXiv:2306.02169, 2023. \href{https://arxiv.org/abs/2306.02169}{arXiv:2306.02169}
+
+% 2022 references
+\bibitem{lawrence2022space}
+A.~Lawrence, M.~L. Rawls, M.~Jah, A.~Boley, F.~Di~Vruno, S.~Garrington, M.~Kramer, S.~Lawler, J.~Lowenthal, J.~McDowell, and M.~McCaughrean, ``The case for space environmentalism,'' \emph{Nature Astronomy}, vol.~6, no.~4, pp.~428--435, 2022. \href{https://doi.org/10.1038/s41550-022-01655-6}{doi:10.1038/s41550-022-01655-6}
+
+% 2021 references
+\bibitem{angelopoulos2021gentle}
+A.~N. Angelopoulos and S.~Bates, ``A gentle introduction to conformal prediction and distribution-free uncertainty quantification,'' \emph{arXiv preprint}, arXiv:2107.07511, 2021. \href{https://arxiv.org/abs/2107.07511}{arXiv:2107.07511}
+
+\bibitem{karniadakis2021physics}
+G.~E. Karniadakis, I.~G. Kevrekidis, L.~Lu, P.~Perdikaris, S.~Wang, and L.~Yang, ``Physics-informed machine learning,'' \emph{Nature Reviews Physics}, vol.~3, no.~6, pp.~422--440, 2021. \href{https://doi.org/10.1038/s42254-021-00314-5}{doi:10.1038/s42254-021-00314-5}
+
+% 2018 references
+\bibitem{lei2018distribution}
+J.~Lei, M.~G'Sell, A.~Rinaldo, R.~J. Tibshirani, and L.~Wasserman, ``Distribution-free predictive inference for regression,'' \emph{J. Amer. Statist. Assoc.}, vol.~113, no.~523, pp.~1094--1111, 2018. \href{https://doi.org/10.1080/01621459.2017.1307116}{doi:10.1080/01621459.2017.1307116}
+
+\bibitem{mehta2018thermospheric}
+P.~M. Mehta, R.~Linares, and E.~K. Sutton, ``A quasi-physical dynamic reduced order model for thermospheric mass density via Hermitian space-dynamic mode decomposition,'' \emph{Space Weather}, vol.~16, no.~5, pp.~569--588, 2018. \href{https://doi.org/10.1029/2018SW001840}{doi:10.1029/2018SW001840}
+
+\bibitem{peng2018exploring}
+H.~Peng and X.~Bai, ``Exploring capability of support vector machine for improving satellite orbit prediction,'' \emph{J. Aerosp. Inf. Syst.}, vol.~15, no.~8, pp.~449--456, 2018. \href{https://doi.org/10.2514/1.I010616}{doi:10.2514/1.I010616}
+
+% 2016 references
+\bibitem{sanjuan2016hybrid}
+J.~F. San-Juan, M.~San-Mart\'{i}n, I.~P\'{e}rez, and R.~L\'{o}pez, ``Hybrid perturbation methods based on statistical time series models,'' \emph{Adv. Space Res.}, vol.~57, no.~8, pp.~1641--1651, 2016. \href{https://doi.org/10.1016/j.asr.2015.05.025}{doi:10.1016/j.asr.2015.05.025}
+
+% 2013 references
+\bibitem{jones2013collision}
+B.~A. Jones and A.~Doostan, ``Satellite collision probability estimation using polynomial chaos expansions,'' \emph{Adv. Space Res.}, vol.~52, no.~11, pp.~1860--1875, 2013. \href{https://doi.org/10.1016/j.asr.2013.08.027}{doi:10.1016/j.asr.2013.08.027}
+
+% 2015 references
+\bibitem{emmert2015thermosphere}
+J.~T. Emmert, ``Thermospheric mass density: A review,'' \emph{Adv. Space Res.}, vol.~56, no.~5, pp.~773--824, 2015. \href{https://doi.org/10.1016/j.asr.2015.05.038}{doi:10.1016/j.asr.2015.05.038}
+
+\bibitem{bruinsma2015dtm}
+S.~L. Bruinsma, ``The DTM-2013 thermosphere model,'' \emph{J. Space Weather Space Clim.}, vol.~5, p.~A1, 2015. \href{https://doi.org/10.1051/swsc/2015001}{doi:10.1051/swsc/2015001}
+
+% 2008 references
+\bibitem{bowman2008jb2008}
+B.~R. Bowman, W.~K. Tobiska, F.~A. Marcos, C.~Y. Huang, C.~S. Lin, and W.~J. Burke, ``A new empirical thermospheric density model JB2008 using new solar and geomagnetic indices,'' in \emph{Proc. AIAA/AAS Astrodyn. Specialist Conf.}, 2008, Paper AIAA 2008-6438. \href{https://doi.org/10.2514/6.2008-6438}{doi:10.2514/6.2008-6438}
+
+% 2005 references
+\bibitem{storz2005hasdm}
+M.~F. Storz, B.~R. Bowman, M.~J. Branson, S.~J. Casali, and W.~K. Tobiska, ``High accuracy satellite drag model (HASDM),'' \emph{Adv. Space Res.}, vol.~36, no.~12, pp.~2497--2505, 2005. \href{https://doi.org/10.1016/j.asr.2004.02.020}{doi:10.1016/j.asr.2004.02.020}
+
+\bibitem{vovk2005algorithmic}
+V.~Vovk, A.~Gammerman, and G.~Shafer, \emph{Algorithmic Learning in a Random World}. New York, NY, USA: Springer, 2005. \href{https://doi.org/10.1007/b106715}{doi:10.1007/b106715}
+
+% 2002 references
+\bibitem{picone2002nrlmsise}
+J.~M. Picone, A.~E. Hedin, D.~P. Drob, and A.~C. Aikin, ``NRLMSISE-00 empirical model of the atmosphere: Statistical comparisons and scientific issues,'' \emph{J. Geophys. Res. Space Phys.}, vol.~107, no.~A12, pp.~SIA 15-1--SIA 15-16, 2002. \href{https://doi.org/10.1029/2002JA009430}{doi:10.1029/2002JA009430}
+
+% 2001 references
+\bibitem{breiman2001random}
+L.~Breiman, ``Random forests,'' \emph{Mach. Learn.}, vol.~45, no.~1, pp.~5--32, 2001. \href{https://doi.org/10.1023/A:1010933404324}{doi:10.1023/A:1010933404324}
+
+% 1987 references
+\bibitem{king1987satellite}
+D.~King-Hele, \emph{Satellite Orbits in an Atmosphere: Theory and Application}. Glasgow, UK: Blackie, 1987. ISBN: 978-0-216-92252-5.
+
+% 1978 references
+\bibitem{kessler1978collision}
+D.~J. Kessler and B.~G. Cour-Palais, ``Collision frequency of artificial satellites: The creation of a debris belt,'' \emph{J. Geophys. Res. Space Phys.}, vol.~83, no.~A6, pp.~2637--2646, 1978. \href{https://doi.org/10.1029/JA083iA06p02637}{doi:10.1029/JA083iA06p02637}
+
+\end{thebibliography}
+
+\end{document}

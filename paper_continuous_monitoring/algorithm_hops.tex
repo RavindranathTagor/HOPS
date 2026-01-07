@@ -1,0 +1,68 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\begin{document}
+
+\begin{algorithm}[H]
+\caption{HOPS: Hybrid Orbital-lifetime Prediction System}
+\label{alg:hops}
+\begin{algorithmic}[1]
+
+\STATE \textbf{Input:} TLE dataset $\mathcal{D} = \{(\text{TLE}_i, L_{\text{actual},i})\}_{i=1}^{N}$, space weather indices $(F_{10.7}, A_p, D_{st})$, confidence level $\alpha$
+\STATE \textbf{Output:} Lifetime prediction $\hat{L}$, prediction interval $[\hat{L}_{\text{low}}, \hat{L}_{\text{up}}]$, feature importance $\mathcal{I}$
+
+\STATE \textbf{Phase 1: Data Preprocessing}
+\FOR{each satellite $i \in \mathcal{D}$}
+    \STATE Extract orbital elements $(a, e, i, \Omega, \omega, M)$ from TLE
+    \STATE Compute perigee altitude: $h_p = a(1-e) - R_{\oplus}$
+    \STATE Fetch space weather with temporal lags: $D_{st}(t-3h), D_{st}(t-6h), D_{st}(t-12h)$
+    \STATE Normalize features: $\mathbf{X} = (\mathbf{X} - \boldsymbol{\mu}) / \boldsymbol{\sigma}$
+\ENDFOR
+
+\STATE \textbf{Phase 2: Physics-Based Prediction}
+\FOR{each satellite $i$}
+    \STATE Compute atmospheric density using JB2008: $\rho = f_{\text{JB2008}}(h, \phi, \tau, F_{10.7}, S_{10.7}, M_{10.7}, Y_{10.7}, D_{st})$
+    \STATE Compute semi-major axis decay rate: $\displaystyle\frac{da}{dt} = -\frac{C_D A}{m} \cdot \rho \cdot \sqrt{\mu \cdot a}$
+    \STATE Integrate using RK4 until $h_p < 120$ km $\rightarrow L_{\text{physics},i}$
+\ENDFOR
+
+\STATE \textbf{Phase 3: ML Residual Model Training}
+\STATE Compute residuals: $r_i = L_{\text{actual},i} - L_{\text{physics},i}$
+\STATE Split $\mathcal{D} \rightarrow \mathcal{D}_{\text{train}}$ (80\%), $\mathcal{D}_{\text{cal}}$ (10\%), $\mathcal{D}_{\text{test}}$ (10\%)
+\STATE Train Gradient Boosting on $(\mathbf{X}_{\text{train}}, \mathbf{r}_{\text{train}}) \rightarrow \mathcal{M}$
+
+\STATE \textbf{Phase 4: Hybrid Prediction}
+\STATE Predict residual: $\hat{r} = \mathcal{M}(\mathbf{X}_{\text{new}})$
+\STATE Compute hybrid lifetime: $\hat{L} = L_{\text{physics}} + \hat{r}$
+
+\STATE \textbf{Phase 5: Conformal Prediction for Uncertainty Quantification}
+\STATE Compute calibration errors: $\varepsilon_i = |L_{\text{actual},i} - \hat{L}_i|$ for $i \in \mathcal{D}_{\text{cal}}$
+\STATE Compute conformity threshold: $\tau = \text{Quantile}(\boldsymbol{\varepsilon}, 1-\alpha)$
+\STATE Construct prediction interval: $[\hat{L}_{\text{low}}, \hat{L}_{\text{up}}] = [\hat{L} - \tau, \hat{L} + \tau]$
+
+\STATE \textbf{Phase 6: SHAP-based Explainability}
+\STATE Compute SHAP values: $\boldsymbol{\psi} = \text{TreeExplainer}(\mathcal{M}, \mathbf{X}_{\text{new}})$
+\STATE Rank features: $\mathcal{I} = \text{argsort}(|\boldsymbol{\psi}|, \text{descending})$
+
+\STATE \textbf{Phase 7: Leave-One-Satellite-Out Validation}
+\FOR{each unique satellite $s$}
+    \STATE Train on $\mathcal{D} \setminus \{s\}$, test on $\{s\}$
+    \STATE Record $\text{MAE}_s$, $\text{MAPE}_s$
+\ENDFOR
+\STATE $\text{MAE} = \frac{1}{S}\sum_{s=1}^{S}\text{MAE}_s$; \quad $\text{MAPE} = \frac{1}{S}\sum_{s=1}^{S}\text{MAPE}_s$
+
+\RETURN $\hat{L}$, $[\hat{L}_{\text{low}}, \hat{L}_{\text{up}}]$, $\mathcal{I}$, MAE
+
+\end{algorithmic}
+\end{algorithm}
+
+\vspace{0.5em}
+\noindent\textbf{Complexity:} $\mathcal{O}(N \cdot F \cdot E \cdot D)$ where $N$ = samples, $F$ = features, $E$ = estimators, $D$ = tree depth.
+
+\vspace{0.3em}
+\noindent\textbf{Target Performance:} MAE $< 15$ days, MAPE $< 12\%$, 90\% prediction interval coverage.
+
+\end{document}

@@ -1,0 +1,68 @@
+# Python Dependencies for Hybrid Orbital Lifetime Predictor
+# Generated: October 10, 2025
+
+# Core scientific computing
+numpy>=1.21.0
+pandas>=1.3.0
+scipy>=1.7.0
+
+# Machine learning
+scikit-learn>=1.0.0
+xgboost>=1.5.0
+lightgbm>=3.3.0
+
+# Deep learning (for LSTM models)
+tensorflow>=2.8.0
+# OR use: torch>=1.10.0
+
+# Model persistence
+joblib>=1.1.0
+
+# Explainability
+shap>=0.41.0
+
+# Web framework
+flask>=2.0.0
+flask-cors>=3.0.10
+streamlit>=1.15.0
+
+# Visualization
+plotly>=5.5.0
+matplotlib>=3.5.0
+seaborn>=0.11.0
+
+# Data processing
+python-dateutil>=2.8.0
+pytz>=2021.3
+
+# API and requests
+requests>=2.27.0
+
+# TLE parsing and orbital mechanics
+sgp4>=2.20
+skyfield>=1.40
+
+# Space weather data
+spaceweather>=0.1.0  # If available, else manual download
+
+# Atmospheric models (JB2008/NRLMSISE-00)
+nrlmsise00>=0.1.0  # OPTIONAL: For production JB2008 implementation
+
+# Configuration
+pyyaml>=6.0
+python-dotenv>=0.19.0
+
+# Testing
+pytest>=7.0.0
+pytest-cov>=3.0.0
+
+# Jupyter notebook support (optional)
+jupyter>=1.0.0
+ipywidgets>=7.6.0
+
+# Code quality
+black>=22.0.0
+flake8>=4.0.0
+
+# Deployment
+gunicorn>=20.1.0  # For production Flask deployment

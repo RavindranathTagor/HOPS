@@ -1,0 +1,119 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Data files (large datasets)
+data/*.zip
+data/*.tar.gz
+data/raw/
+data/processed/
+data/tle_raw/
+data/weather_raw/
+data/historical_tles/
+
+# Model files (large trained models - keep hybrid_model.pkl for demo)
+models/*.pkl
+!models/hybrid_model_verified.pkl
+models/*.h5
+models/*.pt
+models/*.pth
+models/*.onnx
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+~$*
+
+# Output files
+outputs/
+!outputs/.gitkeep
+
+# Environment variables (CRITICAL - contains API keys)
+.env
+.env.local
+.env.production
+
+# Flask
+instance/
+.webassets-cache
+
+# Coverage reports
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+*.cover
+
+# API keys and credentials
+secrets.yaml
+credentials.json
+*.key
+
+# Large TLE datasets (download separately)
+data/tle_historical_*.txt
+data/satcat_*.csv
+
+# Project Report (local documentation)
+Project Report/
+
+# Paper drafts and temporary files
+paper_continuous_monitoring/~$*
+
+# Research papers (PDFs - too large for git)
+Research papers/
+
+# Word documents
+*.docx
+
+# Node modules (if any)
+node_modules/
+
+# Python cache
+*.pyc
+.pytest_cache/
+.mypy_cache/

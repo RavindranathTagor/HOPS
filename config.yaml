@@ -1,0 +1,141 @@
+# Project Configuration for Hybrid Orbital Lifetime Predictor
+# Edit this file to customize model parameters and data sources
+
+project:
+  name: "Hybrid Orbital Lifetime Predictor"
+  version: "1.0.0"
+  author: "Ravindranath Tagore"
+  start_date: "2025-10-10"
+  description: "Physics + ML system for satellite reentry prediction"
+
+# Data sources
+data:
+  tle_source: "Space-Track.org"  # Requires free account
+  space_weather_source: "NOAA SWPC"
+  historical_reentry_db: "ESA DISCOS"
+  
+  paths:
+    raw_tle: "data/raw_tle/"
+    processed: "data/processed/"
+    train_test_split: 0.8
+    validation_split: 0.1
+
+# Physics model parameters
+physics_model:
+  atmospheric_model: "exponential"  # Options: exponential, jacchia, nrlmsise
+  earth_radius_km: 6371.0
+  gravitational_param: 398600.4418  # km^3/s^2
+  atmospheric_scale_height: 8.5  # km
+  reference_density: 1.225e-12  # kg/m^3 at reference altitude
+  reference_altitude: 200.0  # km
+
+# Machine learning model parameters
+ml_model:
+  model_type: "random_forest"  # Options: random_forest, gradient_boosting, xgboost, lstm
+  
+  random_forest:
+    n_estimators: 100
+    max_depth: 20
+    min_samples_split: 5
+    n_jobs: -1
+    random_state: 42
+  
+  gradient_boosting:
+    n_estimators: 100
+    learning_rate: 0.1
+    max_depth: 5
+    subsample: 0.8
+  
+  xgboost:
+    n_estimators: 100
+    learning_rate: 0.1
+    max_depth: 6
+    subsample: 0.8
+    colsample_bytree: 0.8
+
+# Feature engineering
+features:
+  tle_parameters:
+    - semi_major_axis
+    - eccentricity
+    - inclination
+    - mean_motion
+    - bstar
+    - perigee_altitude
+    - apogee_altitude
+  
+  derived_features:
+    - orbital_energy
+    - angular_momentum
+    - decay_rate
+    - decay_acceleration
+  
+  space_weather:
+    - f107_solar_flux
+    - ap_index
+    - dst_index
+  
+  temporal_features:
+    - days_since_epoch
+    - day_of_year
+    - solar_cycle_phase
+
+# Uncertainty quantification
+uncertainty:
+  method: "bootstrap"  # Options: bootstrap, quantile_regression, dropout
+  n_bootstrap_samples: 100
+  confidence_level: 0.95
+
+# Explainability
+explainability:
+  method: "shap"  # Options: shap, lime, feature_importance
+  shap_samples: 100
+  background_samples: 50
+
+# Web application
+web_app:
+  backend: "flask"
+  frontend: "streamlit"
+  host: "0.0.0.0"
+  port: 5000
+  debug: true
+  
+  api_endpoints:
+    - /api/predict
+    - /api/batch_predict
+    - /api/explain
+    - /api/uncertainty
+    - /health
+
+# Model evaluation
+evaluation:
+  metrics:
+    - mae  # Mean Absolute Error
+    - rmse  # Root Mean Square Error
+    - r2_score
+    - mape  # Mean Absolute Percentage Error
+  
+  cross_validation:
+    n_folds: 5
+    shuffle: true
+    random_state: 42
+
+# Logging
+logging:
+  level: "INFO"  # Options: DEBUG, INFO, WARNING, ERROR
+  log_file: "logs/app.log"
+  log_format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# Output directories
+output:
+  plots: "outputs/plots/"
+  models: "models/"
+  predictions: "outputs/predictions/"
+  shap_plots: "outputs/shap/"
+  reports: "outputs/reports/"
+
+# Reproducibility
+reproducibility:
+  random_seed: 42
+  numpy_seed: 42
+  tensorflow_seed: 42
